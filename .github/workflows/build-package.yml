@@ -195,9 +195,14 @@ jobs:
     - name: Set up Python
       uses: actions/setup-python@v6
       with: { python-version: '3.10' }
+    # melpazoid runs emacs on this machine to read the recipe.  Install it
+    # as the other jobs do: apt's package list goes stale on the runner.
+    - name: Set up Emacs
+      uses: purcell/setup-emacs@master
+      with: { version: '30.1' }
     - name: Install
       run: |
-        sudo apt-get install emacs && emacs --version
+        emacs --version
         git clone https://github.com/riscy/melpazoid.git ~/melpazoid
         pip install -e ~/melpazoid[dev]
         pip install mypy
