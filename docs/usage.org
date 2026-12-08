@@ -498,7 +498,7 @@ from; in a checkout, also the revision.  In a notebook buffer it adds
 the kernel's working directory and which language server answers:
 
 #+begin_example
-emjupy 0.2.6, git 3e8860a (2026-09-09), loaded from ~/.emacs.d/elpa/emjupy/;
+emjupy 0.2.7, git 3e8860a (2026-09-09), loaded from ~/.emacs.d/elpa/emjupy/;
 kernel cwd /home/you/project; language server beside the kernel
 #+end_example
 
