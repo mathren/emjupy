@@ -1267,6 +1267,31 @@ another buffer in the selected window, nothing.  Never centred."
             (ert-info ((symbol-name command))
               (should (= shown (1+ before))))))))))
 
+
+(ert-deftest emjupy-test-an-inserted-cell-records-its-run-time ()
+  "A cell inserted by a command keeps metadata under string keys.
+Its table compared keys with `eql', so a key written was never found
+again: the run's times were lost one by one, and the header showed no
+time.  So for any metadata, such as hidden output."
+  (emjupy-test--with-notebook
+   (vector (make-emjupy-cell :id 1 :type 'code :source "1"))
+   buf nb
+   (ignore buf)
+   (emjupy--goto-cell (aref (emjupy-notebook-cells nb) 0) 'beginning)
+   (emjupy-insert-cell-below)
+   (let* ((cell (aref (emjupy-notebook-cells nb) 1))
+          (message (lambda (type date)
+                     (let ((data (make-hash-table :test 'equal))
+                           (header (make-hash-table :test 'equal)))
+                       (puthash "date" date header)
+                       (puthash "header" header data)
+                       (puthash "content" (make-hash-table :test 'equal) data)
+                       (emjupy--record-execution-time cell type data)))))
+     (should (eq (hash-table-test (emjupy-cell-metadata cell)) 'equal))
+     (funcall message "execute_input" "2026-12-08T18:00:30.000000Z")
+     (funcall message "execute_reply" "2026-12-08T18:00:31.500000Z")
+     (should (< (abs (- (emjupy--cell-execution-seconds cell) 1.5)) 0.001)))))
+
 (provide 'emjupy-commands-test)
 
 ;;; emjupy-commands-test.el ends here

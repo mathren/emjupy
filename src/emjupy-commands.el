@@ -118,7 +118,8 @@ WHERE is `above' or `below'."
                         (t idx)))
            (new-cell (make-emjupy-cell :id (emjupy--new-cell-id) :type 'code
                                        :source "" :outputs []
-                                       :metadata (make-hash-table))))
+                                       :metadata (make-hash-table
+                                                  :test 'equal))))
       (unless (emjupy-insert-cell-at nb index new-cell)
         (setf (emjupy-notebook-cells nb)
               (vconcat (append (cl-subseq cells 0 index)
