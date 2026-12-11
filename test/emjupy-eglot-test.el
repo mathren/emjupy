@@ -224,6 +224,60 @@ untouched: the real file is the right destination there."
                                 "/usr/lib/python/os.py" 10 0))))
           (should (equal (emjupy--xref-remap nb (list item)) (list item))))))))
 
+(ert-deftest emjupy-test-xref-says-why-nothing-was-asked ()
+  "An answer no language server gave must not read as an empty answer.
+
+Xref prints nil as \"No definitions found\", which is what a server
+says when it looked and found none.  Nothing had looked: no kernel had
+said where it runs, so the shadow file sat in a temporary directory,
+where the modules beside the notebook are not."
+  (let ((cell (make-emjupy-cell :id (emjupy--new-cell-id) :type 'code
+                                :source "get_cmap_rotation(10)"
+                                :outputs [] :metadata (make-hash-table))))
+    (emjupy-test--with-notebook (vector cell) buf nb
+      (with-current-buffer buf
+        (goto-char (point-min))
+        (should (search-forward "get_cmap_rotation" nil t))
+        (goto-char (1- (point)))
+        (cl-letf (((symbol-function 'emjupy--xref-in-shadow) (lambda (_fn) nil)))
+          (let ((err (should-error (xref-backend-definitions 'emjupy "x")
+                                   :type 'user-error)))
+            (should (string-match-p "no kernel has said" (cadr err))))
+          ;; and once everything is in place, an empty answer is just empty
+          (setf (emjupy-notebook-kernel-cwd nb) "/srv/project")
+          (let ((shadow (generate-new-buffer " *emjupy-test-shadow*")))
+            (unwind-protect
+                (cl-letf (((symbol-function 'emjupy--shadow-would-mislead-p)
+                           (lambda (_nb) nil))
+                          ((symbol-function 'emjupy--eglot-live-server)
+                           (lambda (&optional _buf) 'a-server)))
+                  (setf (emjupy-notebook-shadow-buffer nb) shadow)
+                  (should-not (xref-backend-definitions 'emjupy "x")))
+              (setf (emjupy-notebook-shadow-buffer nb) nil)
+              (kill-buffer shadow))))))))
+
+(ert-deftest emjupy-test-local-server-told-where-the-modules-are ()
+  "A language server on this machine is told the notebook's directory too.
+
+Only the WebSocket route sent it, and the shadow file is not always
+beside the notebook: with a kernel whose directory is unknown or
+unwritable it sits in a temporary one, and nothing then points the
+server at the modules the notebook imports."
+  (let ((nb (make-emjupy-notebook :cells [] :path "n.ipynb"
+                                  :kernel-cwd temporary-file-directory))
+        (told nil))
+    (cl-letf (((symbol-function 'emjupy--eglot-live-server)
+               (lambda (&optional _buf) 'a-server))
+              ((symbol-function 'emjupy--set-workspace-configuration)
+               (lambda (_nb server) (setq told server))))
+      (emjupy--tell-local-server-where-modules-are nb)
+      (should (eq told 'a-server))
+      ;; not a directory on the kernel's machine: this server cannot read it
+      (setq told nil)
+      (setf (emjupy-notebook-kernel-cwd nb) "/ssh:box:/srv/project")
+      (emjupy--tell-local-server-where-modules-are nb)
+      (should-not told))))
+
 (ert-deftest emjupy-test-shadow-refresh-does-no-remote-io ()
   "Refreshing the shadow buffer must not touch the file system.
 

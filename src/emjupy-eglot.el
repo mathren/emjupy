@@ -293,6 +293,13 @@ The server is folded into the name: two servers can both host
 
 ;;;; The shadow buffer, with Eglot attached
 
+(defun emjupy--tell-local-server-where-modules-are (nb)
+  "Tell the Eglot server in the current buffer where NB's own modules are.
+Only a directory on this machine: this server reads files here, so a
+path on the kernel's machine would name another file or none."
+  (when (emjupy--local-directory-p (emjupy-notebook-kernel-cwd nb))
+    (emjupy--set-workspace-configuration nb (emjupy--eglot-live-server))))
+
 (defun emjupy--attach-plain-eglot (nb nb-buffer)
   "Attach an ordinary Eglot to the current buffer, NB's shadow buffer.
 Do nothing if one is attached or being attached, if language support is
@@ -317,6 +324,11 @@ off, or if NB-BUFFER, the notebook's buffer, is backing off."
                        (emjupy--shadow-block "language server did not start"
                                              nb-buffer))
           (apply #'eglot--connect (eglot--guess-contact))
+          ;; The shadow file is not always beside the notebook -- a kernel
+          ;; whose directory is unknown or unwritable puts it in a temporary
+          ;; one -- and then nothing else tells this server where the
+          ;; notebook's own modules are.
+          (emjupy--tell-local-server-where-modules-are nb)
           ;; Started on this machine: say so, since this fallback
           ;; answers about the wrong files while seeming to work.
           ;; Guarded, so a failing warning cannot break what it warns about.
@@ -508,6 +520,37 @@ Items pointing anywhere else, a library say, are left as they are."
                                                        (cdr mapped))))))))
        items))))
 
+(defun emjupy--xref-nothing-to-ask (nb)
+  "Return why NB could not be asked about an identifier, or nil if it was.
+Xref prints an empty answer as \"No definitions found\", which reads as
+the language server having answered that there are none.  Most of the
+way to it can be missing instead, and each case has its own remedy."
+  (let ((shadow (emjupy-notebook-shadow-buffer nb))
+        (cell (get-text-property (point) 'emjupy-cell)))
+    (cond
+     ((not (and cell (eq (emjupy-cell-type cell) 'code)))
+      "point is not in a code cell")
+     ((emjupy--shadow-would-mislead-p nb)
+      "a server here would answer about this machine, not the kernel's")
+     ((emjupy--shadow-blocked-p)
+      "the shadow buffer is backing off after a failure")
+     ((null (emjupy-notebook-kernel-cwd nb))
+      "no kernel has said which directory it runs in")
+     ((not (and (buffer-live-p shadow) (emjupy--eglot-live-server shadow)))
+      "no language server is attached")
+     (t nil))))
+
+(defun emjupy--xref-answer (nb items)
+  "Return ITEMS, NB's answer about an identifier, or say there was none.
+An empty answer that no language server gave is a `user-error', not a
+result: see `emjupy--xref-nothing-to-ask'."
+  (or (emjupy--xref-remap nb items)
+      (let ((why (emjupy--xref-nothing-to-ask nb)))
+        (when why
+          (user-error
+           "[emjupy] No language server was asked: %s.  M-x emjupy-lsp-diagnose"
+           why)))))
+
 (cl-defmethod xref-backend-identifier-at-point ((_backend (eql emjupy)))
   "Return the identifier at point, as Eglot sees it in the shadow buffer."
   (or (emjupy--xref-in-shadow #'xref-backend-identifier-at-point)
@@ -520,21 +563,21 @@ Items pointing anywhere else, a library say, are left as they are."
 (cl-defmethod xref-backend-definitions ((_backend (eql emjupy)) identifier)
   "Return definitions of IDENTIFIER, mapped back onto notebook cells."
   (let ((nb emjupy--buffer-notebook))
-    (emjupy--xref-remap
+    (emjupy--xref-answer
      nb (emjupy--xref-in-shadow
          (lambda (b) (xref-backend-definitions b identifier))))))
 
 (cl-defmethod xref-backend-references ((_backend (eql emjupy)) identifier)
   "Return references to IDENTIFIER, mapped back onto notebook cells."
   (let ((nb emjupy--buffer-notebook))
-    (emjupy--xref-remap
+    (emjupy--xref-answer
      nb (emjupy--xref-in-shadow
          (lambda (b) (xref-backend-references b identifier))))))
 
 (cl-defmethod xref-backend-apropos ((_backend (eql emjupy)) pattern)
   "Return matches for PATTERN, mapped back onto notebook cells."
   (let ((nb emjupy--buffer-notebook))
-    (emjupy--xref-remap
+    (emjupy--xref-answer
      nb (emjupy--xref-in-shadow
          (lambda (b) (xref-backend-apropos b pattern))))))
 

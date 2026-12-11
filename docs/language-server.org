@@ -105,6 +105,21 @@ one in the notebook that forwards there and maps the answer back.  The
 shadow buffer holding every cell, =M-.= on a call in one cell lands on its
 definition in another.
 
+Either server is also told the notebook's own directory, so =M-.= on a
+call to =mylib.f= reaches =mylib.py= beside the notebook even when the
+shadow file sits elsewhere -- in a temporary directory, as it does while
+the notebook's own directory is unknown or cannot be written to.
+=emjupy-tell-server-where-modules-are= turns that off.
+
+** An empty answer names its reason
+
+"No definitions found" is what =xref= prints when a language server
+looked and found none.  Most of the way to one can be missing instead:
+no kernel has said which directory it runs in, no server is attached,
+the shadow buffer is backing off after a failure, point is not in a code
+cell.  emjupy says which of these it was, rather than letting it read as
+an answer; =M-x emjupy-lsp-diagnose= has the rest.
+
 ** Remote =M-.= needs remote LSP
 
 A language server reads only the files of its machine:
