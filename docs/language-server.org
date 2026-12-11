@@ -111,14 +111,25 @@ shadow file sits elsewhere -- in a temporary directory, as it does while
 the notebook's own directory is unknown or cannot be written to.
 =emjupy-tell-server-where-modules-are= turns that off.
 
+** Before a kernel
+
+Every path on the wire is named under the notebook's own directory, so
+nothing attaches until something says where the notebook lives.  The
+kernel says it when it connects.  Failing that, the server's root does:
+remembered from any kernel that has run on it this session, or set in
+=emjupy-remote-root=.  With either, a notebook opened and never run --
+read, or edited a cell at a time -- has =M-.= as usual.  With neither,
+the answer says so.
+
 ** An empty answer names its reason
 
 "No definitions found" is what =xref= prints when a language server
 looked and found none.  Most of the way to one can be missing instead:
-no kernel has said which directory it runs in, no server is attached,
-the shadow buffer is backing off after a failure, point is not in a code
-cell.  emjupy says which of these it was, rather than letting it read as
-an answer; =M-x emjupy-lsp-diagnose= has the rest.
+nothing says where the notebook lives, no server is attached, one is
+still starting, the shadow buffer is backing off after a failure, point
+is not in a code cell, or the server is here and the notebook's files
+are on another machine.  emjupy says which of these it was, rather than
+letting it read as an answer; =M-x emjupy-lsp-diagnose= has the rest.
 
 ** Remote =M-.= needs remote LSP
 
@@ -158,6 +169,11 @@ nothing configured.  It then names the file it could not open, and names
 =emjupy-remote-root= as the setting that would reach it.  It does not
 open a file of the same name on this machine.  Paths from the fallback
 server name this machine's files, and are left as they are.
+
+Such a path is one this machine often cannot even look at -- another
+user's home, a directory that is not there at all.  Asking the file
+system about it signals, and emjupy answers the question it was asked
+instead: the name, to be rewritten into one that reaches the file.
 
 
 * Language server requests

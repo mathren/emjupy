@@ -230,6 +230,32 @@ through TRAMP, where the tunnel is not."
       (should-not (emjupy--ssh-host-forwarding 9999))
       (should (= runs 2)))))
 
+(ert-deftest emjupy-test-notebook-directory-on-the-servers-side ()
+  "A notebook has a directory before any kernel, if its server has a root.
+
+Every path on the LSP wire is named under it, so without one nothing
+attaches and \\[xref-find-definitions] has nobody to ask."
+  (let* ((server (make-emjupy-server :base-url "localhost:8888"))
+         (nb (make-emjupy-notebook :cells [] :path "sub/run.ipynb"
+                                   :server server)))
+    ;; nothing known yet
+    (let ((emjupy-remote-root nil))
+      (should-not (emjupy--server-side-notebook-directory nb)))
+    ;; a root remembered from a kernel, with the notebook's path under it
+    (setf (emjupy-server-root server) "/srv/nb")
+    (should (equal (emjupy--server-side-notebook-directory nb) "/srv/nb/sub"))
+    ;; the kernel itself wins: it says where it runs
+    (setf (emjupy-notebook-kernel-cwd nb) "/srv/nb/elsewhere")
+    (should (equal (emjupy--server-side-notebook-directory nb)
+                   "/srv/nb/elsewhere"))
+    ;; a configured root names the machine as well as the path; the server
+    ;; knows only the path
+    (setf (emjupy-notebook-kernel-cwd nb) nil
+          (emjupy-server-root server) nil)
+    (let ((emjupy-remote-root "/ssh:box:/srv/nb"))
+      (should (equal (emjupy--server-side-notebook-directory nb)
+                     "/srv/nb/sub")))))
+
 (provide 'emjupy-remote-test)
 
 ;;; emjupy-remote-test.el ends here

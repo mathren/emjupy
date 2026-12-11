@@ -224,6 +224,51 @@ untouched: the real file is the right destination there."
                                 "/usr/lib/python/os.py" 10 0))))
           (should (equal (emjupy--xref-remap nb (list item)) (list item))))))))
 
+(ert-deftest emjupy-test-xref-survives-a-path-not-on-this-machine ()
+  "An answer naming a file this machine cannot stat must not end the request.
+
+The server beside the kernel answers with paths on ITS machine, which
+Emacs reads as local ones.  `find-buffer-visiting\' signals on a name
+whose directory cannot be read here -- a permission error on another
+user\'s home, say -- and that killed the whole lookup before emjupy
+could rewrite the name to one reaching the file."
+  (cl-letf (((symbol-function 'find-buffer-visiting)
+             (lambda (&rest _) (signal 'permission-denied
+                                       (list "Getting attributes" "/elsewhere")))))
+    (should (equal (emjupy--tolerating-paths-not-here
+                     (list (find-buffer-visiting "/elsewhere/mod.py") :went-on))
+                   (list nil :went-on)))))
+
+(ert-deftest emjupy-test-truename-of-a-path-not-on-this-machine ()
+  "A name whose directory cannot be read here is the answer, not an error.
+
+Signalling here, while deciding whether an answer points at the shadow
+file, ends the lookup: the name is compared, never opened."
+  (cl-letf (((symbol-function 'file-truename)
+             (lambda (&rest _)
+               (signal 'permission-denied
+                       (list "Getting attributes" "/elsewhere/mod.py")))))
+    (should (equal (emjupy--local-truename "/elsewhere/mod.py")
+                   "/elsewhere/mod.py"))))
+
+(ert-deftest emjupy-test-delegate-without-a-shadow-buffer ()
+  "Completion, eldoc and xref ask again later when the shadow cannot be built.
+
+An unwritable directory or a host that does not answer leaves none, and
+the delegate went on to use it: every keystroke signalled
+`wrong-type-argument\' instead of going without language support."
+  (let ((cell (make-emjupy-cell :id (emjupy--new-cell-id) :type 'code
+                                :source "x = 1"
+                                :outputs [] :metadata (make-hash-table))))
+    (emjupy-test--with-notebook (vector cell) buf nb
+      (with-current-buffer buf
+        (goto-char (point-min))
+        (should (search-forward "x = 1" nil t))
+        (cl-letf (((symbol-function 'emjupy--ensure-shadow-buffer)
+                   (lambda (_nb) nil)))
+          (should-not (emjupy--cell-shadow-delegate
+                       (lambda (&rest _) :must-not-run))))))))
+
 (ert-deftest emjupy-test-xref-says-why-nothing-was-asked ()
   "An answer no language server gave must not read as an empty answer.
 
@@ -242,7 +287,8 @@ where the modules beside the notebook are not."
         (cl-letf (((symbol-function 'emjupy--xref-in-shadow) (lambda (_fn) nil)))
           (let ((err (should-error (xref-backend-definitions 'emjupy "x")
                                    :type 'user-error)))
-            (should (string-match-p "no kernel has said" (cadr err))))
+            (should (string-match-p "nothing says where this notebook lives"
+                                    (cadr err))))
           ;; and once everything is in place, an empty answer is just empty
           (setf (emjupy-notebook-kernel-cwd nb) "/srv/project")
           (let ((shadow (generate-new-buffer " *emjupy-test-shadow*")))
@@ -250,7 +296,11 @@ where the modules beside the notebook are not."
                 (cl-letf (((symbol-function 'emjupy--shadow-would-mislead-p)
                            (lambda (_nb) nil))
                           ((symbol-function 'emjupy--eglot-live-server)
-                           (lambda (&optional _buf) 'a-server)))
+                           (lambda (&optional _buf) 'a-server))
+                          ((symbol-function 'emjupy--eglot-ready-server)
+                           (lambda (&optional _buf) 'a-server))
+                          ((symbol-function 'emjupy--local-directory-p)
+                           (lambda (_dir) t)))
                   (setf (emjupy-notebook-shadow-buffer nb) shadow)
                   (should-not (xref-backend-definitions 'emjupy "x")))
               (setf (emjupy-notebook-shadow-buffer nb) nil)
@@ -1044,7 +1094,11 @@ slow first answer from jupyter-lsp left a notebook on it for good."
                                        (funcall on-fail '(emjupy-http-error "Network error"))))
                                     ((symbol-function 'run-with-timer)
                                      (lambda (_secs _rep fn &rest args)
-                                       (cl-incf timers) (apply fn args))))
+                                       ;; the retries, not every timer the
+                                       ;; fallback sets on its way
+                                       (when (eq fn #'emjupy--ask-server-lsp)
+                                         (cl-incf timers))
+                                       (apply fn args))))
                             (emjupy-start-language-support nb))
                           (should (= asked 3))
                           (should (= timers 2))

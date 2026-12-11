@@ -170,15 +170,20 @@ Eglot cannot start first and win over the right server."
                            emjupy-lsp-server)))
           ('unanswered (emjupy--lsp-fall-back
                         nb "the server did not say whether it has one"))
-          (_ (emjupy--ask-server-lsp
-              server
-              (lambda ()
-                (let ((buf (emjupy-notebook-buffer nb)))
-                  ;; Skip a notebook closed meanwhile: attaching to it
-                  ;; would leave Eglot waiting 30 s for nothing.
-                  (when (and (buffer-live-p buf)
-                             (with-current-buffer buf (emjupy--ws-live-p)))
-                    (emjupy-start-language-support nb)))))))))))
+          ;; Not while an answer is on its way: this is reached from
+          ;; completion and eldoc too, and each call would start another
+          ;; request.
+          (_ (unless (gethash (emjupy-server-base-url server)
+                              emjupy--lsp-asking)
+               (emjupy--ask-server-lsp
+                server
+                (lambda ()
+                  (let ((buf (emjupy-notebook-buffer nb)))
+                    ;; Skip a notebook closed meanwhile: attaching to it
+                    ;; would leave Eglot waiting 30 s for nothing.
+                    (when (and (buffer-live-p buf)
+                               (with-current-buffer buf (emjupy--ws-live-p)))
+                      (emjupy-start-language-support nb))))))))))))
   (emjupy-notebook-lsp-route nb))
 
 (defun emjupy--eglot-server-description (server)
@@ -215,21 +220,36 @@ Eglot cannot start first and win over the right server."
 
 (defun emjupy--attach-language-server (nb route)
   "Attach NB's shadow buffer to its language server, reached by ROUTE.
-On the socket route, wait until the kernel's directory is known; if the
-server's language server cannot be reached, fall back to a local one,
-and say so.  Return the server attached, else the shadow buffer, or nil
-if there is none."
-  (let* ((want-socket (and (eq route 'socket)
-                           (emjupy-notebook-kernel-cwd nb)))
-         (buffer (condition-case err
-                     (emjupy--ensure-shadow-buffer nb)
-                   (file-error
-                    (emjupy--shadow-block (error-message-string err))
-                    nil))))
+Build the shadow buffer first; `emjupy--attach-to-shadow' does the rest.
+Return the server attached, else the shadow buffer, or nil if there is
+none."
+  (let ((buffer (condition-case err
+                    (emjupy--ensure-shadow-buffer nb)
+                  (file-error
+                   (emjupy--shadow-block (error-message-string err))
+                   nil))))
+    (and (buffer-live-p buffer)
+         (emjupy--attach-to-shadow nb route buffer))))
+
+(defun emjupy--attach-to-shadow (nb route buffer)
+  "Attach NB's language server, reached by ROUTE, to its shadow BUFFER.
+The socket route waits until NB's directory on the kernel's machine is
+known, since every path on the wire is named under it; if the server's
+language server cannot be reached, fall back to a local one and say so.
+Return the server attached, else BUFFER."
+  (let ((want-socket (and (eq route 'socket)
+                          (emjupy--server-side-notebook-directory nb))))
     (cond
-     ((not (buffer-live-p buffer)) nil)
      ;; The local route: an ordinary Eglot, attached with the shadow.
-     ((not want-socket) buffer)
+     ((not want-socket)
+      (with-current-buffer buffer
+        (emjupy--attach-plain-eglot nb (emjupy-notebook-buffer nb))
+        ;; The shadow file is not always beside the notebook -- a kernel
+        ;; whose directory is unknown or unwritable puts it in a temporary
+        ;; one -- and then nothing else tells this server where the
+        ;; notebook's own modules are.
+        (emjupy--tell-local-server-where-modules-are nb))
+      buffer)
      ;; Already attached, as when started again on the kernel's return, is
      ;; not a failure: treating it as one would fall back to a local server.
      ((emjupy--socket-attached-p buffer) buffer)
@@ -242,7 +262,8 @@ if there is none."
                       (format " (%s)" emjupy--lsp-last-failure)
                     "")))
       (with-current-buffer buffer
-        (emjupy--attach-plain-eglot nb (emjupy-notebook-buffer nb)))
+        (emjupy--attach-plain-eglot nb (emjupy-notebook-buffer nb))
+        (emjupy--tell-local-server-where-modules-are nb))
       buffer))))
 
 (defun emjupy--socket-attached-p (buffer)
@@ -293,12 +314,23 @@ The server is folded into the name: two servers can both host
 
 ;;;; The shadow buffer, with Eglot attached
 
+(defvar-local emjupy--modules-told nil
+  "The directory this shadow buffer's language server was last told to read.")
+
 (defun emjupy--tell-local-server-where-modules-are (nb)
   "Tell the Eglot server in the current buffer where NB's own modules are.
 Only a directory on this machine: this server reads files here, so a
-path on the kernel's machine would name another file or none."
-  (when (emjupy--local-directory-p (emjupy-notebook-kernel-cwd nb))
-    (emjupy--set-workspace-configuration nb (emjupy--eglot-live-server))))
+path on the kernel's machine would name another file or none.  Called
+again whenever language support starts, since the server is often
+attached before anything has said where the notebook lives; sent only
+when that answer has changed, as this is also reached from completion."
+  (let ((dir (emjupy--server-side-notebook-directory nb)))
+    (when (and dir
+               (not (equal dir emjupy--modules-told))
+               (emjupy--local-directory-p dir))
+      (when-let* ((server (emjupy--eglot-live-server)))
+        (setq emjupy--modules-told dir)
+        (emjupy--set-workspace-configuration nb server)))))
 
 (defun emjupy--attach-plain-eglot (nb nb-buffer)
   "Attach an ordinary Eglot to the current buffer, NB's shadow buffer.
@@ -324,11 +356,6 @@ off, or if NB-BUFFER, the notebook's buffer, is backing off."
                        (emjupy--shadow-block "language server did not start"
                                              nb-buffer))
           (apply #'eglot--connect (eglot--guess-contact))
-          ;; The shadow file is not always beside the notebook -- a kernel
-          ;; whose directory is unknown or unwritable puts it in a temporary
-          ;; one -- and then nothing else tells this server where the
-          ;; notebook's own modules are.
-          (emjupy--tell-local-server-where-modules-are nb)
           ;; Started on this machine: say so, since this fallback
           ;; answers about the wrong files while seeming to work.
           ;; Guarded, so a failing warning cannot break what it warns about.
@@ -355,7 +382,14 @@ not attached.  Return nil while making it is backing off."
     (when buf
       (with-current-buffer buf
         (emjupy--sync-shadow-content content)
-        (emjupy--attach-plain-eglot nb nb-buffer)))
+        ;; Whichever route the notebook has, attach here: a notebook whose
+        ;; kernel never connects -- opened to read, or one cell at a time --
+        ;; otherwise waits for a decision nothing will make.
+        (if-let* ((route (and emjupy-language-support
+                              (not (emjupy--shadow-blocked-p))
+                              (emjupy--decide-lsp-route nb))))
+            (emjupy--attach-to-shadow nb route buf)
+          (emjupy--attach-plain-eglot nb nb-buffer))))
     buf))
 
 ;;;; Editing all the code
@@ -390,6 +424,28 @@ LSP awareness doesn't apply to prose."
 
 ;;;; Definitions and references
 
+(defmacro emjupy--tolerating-paths-not-here (&rest body)
+  "Run BODY with `find-buffer-visiting' answering nil for a name not here.
+A language server beside the kernel answers with paths on ITS machine,
+which Emacs reads as local ones.  Looking for a buffer visiting one
+signals when a directory on the way cannot be read here, and that ends
+the request before the name can be rewritten to one that does reach the
+file."
+  (declare (indent 0) (debug t))
+  `(let ((visiting (symbol-function 'find-buffer-visiting)))
+     (cl-letf (((symbol-function 'find-buffer-visiting)
+                (lambda (&rest args)
+                  (condition-case nil (apply visiting args)
+                    (file-error nil)))))
+       ,@body)))
+
+(defun emjupy--eglot-ready-server (&optional buffer)
+  "Return BUFFER's Eglot server once it has answered the handshake, or nil.
+A server is attached seconds before it says what it can do, and until
+then it refuses every request."
+  (when-let* ((server (emjupy--eglot-live-server buffer)))
+    (and (eglot--capabilities server) server)))
+
 (defun emjupy--xref-backend ()
   "`xref-backend-functions' entry for notebook buffers.
 None when `emjupy-language-support' is nil, which leaves
@@ -401,10 +457,14 @@ language server."
   "Call FN with Eglot's own xref backend, inside the shadow buffer at point."
   (emjupy--cell-shadow-delegate
    (lambda (_cell-start _shadow-start buf)
-     (when (emjupy--eglot-live-server buf)
+     ;; Not before the handshake is done: Eglot answers a request made then
+     ;; with "Unsupported or ignored LSP capability", which says nothing
+     ;; about the identifier and nothing about the wait.
+     (when (emjupy--eglot-ready-server buf)
        (let ((backend (run-hook-with-args-until-success
                        'xref-backend-functions)))
-         (when backend (funcall fn backend)))))))
+         (when backend
+           (emjupy--tolerating-paths-not-here (funcall fn backend))))))))
 
 (defun emjupy--names-a-file-elsewhere-p (nb file)
   "Return non-nil if FILE belongs to NB's kernel and is not on this machine.
@@ -475,8 +535,13 @@ Rewritten only when that machine is known to be another one."
 (defun emjupy--local-truename (file)
   "Return FILE's true name if it is on this machine, else FILE as written.
 `file-truename' on a TRAMP name asks the other machine for every link;
-the shadow's remote name has none."
-  (if (file-remote-p file) (expand-file-name file) (file-truename file)))
+the shadow's remote name has none.  It signals on a plain name whose
+directory cannot be read here, which is what a path on the kernel's
+machine looks like: that name is the answer, not an error."
+  (if (file-remote-p file)
+      (expand-file-name file)
+    (or (ignore-errors (file-truename file))
+        (expand-file-name file))))
 
 (defun emjupy--shadow-point (buf line col)
   "Return the position of LINE and COL in shadow buffer BUF.
@@ -534,10 +599,22 @@ way to it can be missing instead, and each case has its own remedy."
       "a server here would answer about this machine, not the kernel's")
      ((emjupy--shadow-blocked-p)
       "the shadow buffer is backing off after a failure")
-     ((null (emjupy-notebook-kernel-cwd nb))
-      "no kernel has said which directory it runs in")
+     ((null (emjupy--server-side-notebook-directory nb))
+      (concat "nothing says where this notebook lives: "
+              "connect a kernel, or set `emjupy-remote-root'"))
      ((not (and (buffer-live-p shadow) (emjupy--eglot-live-server shadow)))
       "no language server is attached")
+     ((not (emjupy--eglot-ready-server shadow))
+      "the language server is still starting")
+     ;; A server on this machine, reading this machine's files, for a
+     ;; notebook whose own are elsewhere.  Not one started over TRAMP: its
+     ;; shadow file, and so the server, are on the kernel's machine.
+     ((and (not (emjupy--answer-is-from-the-kernels-machine-p nb))
+           (let ((file (buffer-local-value 'buffer-file-name shadow)))
+             (not (and file (file-remote-p file))))
+           (not (emjupy--local-directory-p
+                 (emjupy--server-side-notebook-directory nb))))
+      "the language server here cannot read the kernel's files")
      (t nil))))
 
 (defun emjupy--xref-answer (nb items)
@@ -644,7 +721,8 @@ symbol under the real cursor."
     (apply orig args))
    ;; Every command goes to the shadow buffer, where Eglot is attached -- over
    ;; the Jupyter WebSocket with jupyter-lsp, a local process otherwise.
-   (t (emjupy-eglot-delegate (lambda () (apply orig args))))))
+   (t (emjupy-eglot-delegate
+       (lambda () (emjupy--tolerating-paths-not-here (apply orig args)))))))
 
 (defvar emjupy--eglot-advice-installed nil
   "Non-nil once Eglot's commands have been advised in this session.
@@ -697,16 +775,22 @@ buffer current.  Return FN's value, or nil outside a code cell."
         (let* ((main-point (point))
                (cell-start (overlay-start (emjupy-cell-overlay cell)))
                (buf (emjupy--ensure-shadow-buffer nb))
-               (shadow-start (emjupy--shadow-section-start
-                              buf (emjupy-cell-id cell))))
-          (with-current-buffer buf
-            ;; Clamp: if the cell's shadow section is shorter than the offset
-            ;; (mid-edit, before a resync), an unclamped goto-char signals
-            ;; `args-out-of-range' and kills completion for the whole buffer.
-            (goto-char (max (point-min)
-                            (min (point-max)
-                                 (+ shadow-start (- main-point cell-start)))))
-            (funcall fn cell-start shadow-start buf)))))))
+               (shadow-start (and (buffer-live-p buf)
+                                  (emjupy--shadow-section-start
+                                   buf (emjupy-cell-id cell)))))
+          ;; No shadow buffer: it could not be built -- an unwritable
+          ;; directory, a host that did not answer -- and completion, eldoc
+          ;; and xref each ask again later.
+          (when shadow-start
+            (with-current-buffer buf
+              ;; Clamp: if the cell's shadow section is shorter than the
+              ;; offset (mid-edit, before a resync), an unclamped goto-char
+              ;; signals `args-out-of-range' and kills completion for the
+              ;; whole buffer.
+              (goto-char (max (point-min)
+                              (min (point-max)
+                                   (+ shadow-start (- main-point cell-start)))))
+              (funcall fn cell-start shadow-start buf))))))))
 
 (defun emjupy--cell-completion-at-point ()
   "Return completions for the cell at point.
