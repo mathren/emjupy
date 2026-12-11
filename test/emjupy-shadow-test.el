@@ -68,6 +68,29 @@ for content it cannot encode cleanly stops and ASKS, defaulting to
 mojibake."
   (should (eq emjupy--shadow-coding 'utf-8-unix)))
 
+(ert-deftest emjupy-test-shadow-not-beside-a-directory-on-another-machine ()
+  "A root derived from a kernel elsewhere is not a directory to write in.
+
+The kernel reports its own machine's path.  Taken for one here, the
+shadow file goes into whatever happens to carry that name -- or, as
+often, the attempt fails and language support backs off for every
+notebook on that server."
+  (let* ((server (make-emjupy-server :base-url "localhost:8888"))
+         (nb (make-emjupy-notebook :cells [] :path "sub/nb.ipynb"
+                                   :lsp-route 'local :server server))
+         (emjupy-remote-root nil)
+         (emjupy-shadow-directory nil)
+         (emjupy-shadow-beside-notebook t))
+    ;; derived from a kernel on another machine: no directory of that name here
+    (setf (emjupy-server-root server) "/srv/nowhere-on-this-machine")
+    (should (string-match-p "emjupy-shadow"
+                            (emjupy--shadow-directory-for nb)))
+    ;; the same path, reachable: used as it is
+    (setf (emjupy-server-root server) nil)
+    (let ((emjupy-remote-root "/ssh:box:/srv/nowhere-on-this-machine"))
+      (should (equal (emjupy--shadow-directory-for nb)
+                     "/ssh:box:/srv/nowhere-on-this-machine/sub/")))))
+
 (ert-deftest emjupy-test-shadow-sits-beside-the-notebook ()
   "The shadow file goes in the notebook's own directory when one can be
 worked out.

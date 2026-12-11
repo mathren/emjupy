@@ -24,6 +24,7 @@
 (require 'json)
 (require 'emjupy-core)
 (require 'emjupy-http)
+(require 'emjupy-remote)
 (require 'jsonrpc)
 ;; Eglot and websocket.el are required: Eglot comes with Emacs 30, websocket is
 ;; a dependency, and the transport inherits from Eglot's server class.
@@ -313,7 +314,8 @@ Asked of /lsp/status:
 
 (defun emjupy--lsp-initialize (nb session)
   "Run the LSP handshake for NB on SESSION.  Return non-nil on success."
-  (let* ((root (concat "file://" (or (emjupy-notebook-kernel-cwd nb) "/")))
+  (let* ((root (concat "file://"
+                       (or (emjupy--server-side-notebook-directory nb) "/")))
          (caps (make-hash-table :test 'equal))
          (params (make-hash-table :test 'equal)))
     (puthash "processId" :null params)
@@ -664,7 +666,7 @@ Sent directly: Eglot reads `eglot-workspace-configuration' while
 connecting, before the buffer is managed, and sends it empty."
   (when-let* ((cwd (and emjupy-tell-server-where-modules-are
                         server
-                        (emjupy-notebook-kernel-cwd nb))))
+                        (emjupy--server-side-notebook-directory nb))))
     (when (jsonrpc-running-p server)
       (jsonrpc-notify
        server :workspace/didChangeConfiguration
@@ -709,9 +711,10 @@ A failure is explained, and recorded for `emjupy-lsp-diagnose'."
 LOCAL-FILE is the shadow file.  Directory prefixes, not the one file:
 the same substitution then fixes rootUri, the document URI and anything
 else naming a path under them."
-  (let ((server-dir (concat "file://"
-                            (file-name-as-directory
-                             (or (emjupy-notebook-kernel-cwd nb) "/")))))
+  (let ((server-dir
+         (concat "file://"
+                 (file-name-as-directory
+                  (or (emjupy--server-side-notebook-directory nb) "/")))))
     (list :ws ws
           :local-uri (concat "file://" (file-name-directory local-file))
           :server-uri server-dir

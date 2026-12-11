@@ -234,6 +234,26 @@ What the server calls its files, not how to reach them, which is
 `emjupy--remote-root-for'.  Only a running kernel can say."
   (and server (emjupy-server-root server)))
 
+(defun emjupy--server-side-notebook-directory (nb)
+  "Return NB's directory as the machine running its kernel names it, or nil.
+The kernel says it, when one has connected.  Otherwise it is the
+server's root -- remembered from a kernel, or configured -- with NB's
+path under it, which is what the Contents API means by that path.  So a
+notebook opened before any kernel still has a directory, if its server
+has one."
+  (or (emjupy-notebook-kernel-cwd nb)
+      (let* ((server (emjupy-notebook-server nb))
+             (root (and server
+                        (or (emjupy--server-side-root-for server)
+                            (when-let* ((set (emjupy--configured-root-for
+                                              server)))
+                              (or (file-remote-p set 'localname) set)))))
+             (path (emjupy-notebook-path nb)))
+        (when (and root path)
+          (directory-file-name
+           (file-name-directory
+            (expand-file-name path (file-name-as-directory root))))))))
+
 ;;;; Commands
 
 (defun emjupy-open-server-file (path &optional server line)

@@ -275,12 +275,22 @@ The kernel is asked first: it runs in the notebook's directory.  Then
 `emjupy-shadow-host' says how to reach its machine."
   (or (emjupy--notebook-directory-from-kernel nb)
       (let* ((server (emjupy-notebook-server nb))
-             (root (and server (emjupy--remote-root-for server)))
+             ;; A root set by hand says where the files are, and is taken at
+             ;; its word.  One derived from a kernel is a path on THAT
+             ;; machine: a plain name that is no directory here names
+             ;; something else, or nothing.
+             (configured (and server (emjupy--configured-root-for server)))
+             (root (or configured
+                       (and server (emjupy--server-side-root-for server))))
              (path (emjupy-notebook-path nb)))
         (when (and root path)
           (let ((dir (file-name-directory
                       (expand-file-name path (file-name-as-directory root)))))
-            (and dir (file-name-as-directory dir)))))))
+            (and dir
+                 (or configured
+                     (file-remote-p dir)
+                     (emjupy--local-directory-p dir))
+                 (file-name-as-directory dir)))))))
 
 (defun emjupy--local-directory-p (dir)
   "Return non-nil if DIR exists on this machine, without contacting another.
