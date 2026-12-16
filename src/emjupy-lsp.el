@@ -59,13 +59,11 @@ failure into a hang, each attempt blocking Emacs while TRAMP waits."
   :group 'emjupy-advanced)
 
 (defcustom emjupy-eglot-idle-command "cat"
-  "Program stood up to satisfy Eglot's requirement for a process.
+  "Program run as the process Eglot requires, which does nothing.
 
-Eglot builds its connection on the class named by the symbol
-`jsonrpc-process-connection', which insists on a process object.
-Nothing is written to this one and nothing is read from it -- the
-traffic goes over the WebSocket -- so the most inert program available
-meets the requirement."
+Eglot's connection class, `jsonrpc-process-connection', needs a
+process.  Nothing is written to this one or read from it -- the messages
+go over the WebSocket -- so any program that waits for input will do."
   :type 'string
   :group 'emjupy-advanced)
 
@@ -87,7 +85,7 @@ settings from elsewhere."
 
 (cl-defstruct emjupy-lsp
   "A live LSP session against a server run by `jupyter-lsp'."
-  ws          ; the websocket
+  ws          ; the WebSocket
   server      ; the `emjupy-server' it belongs to
   (next-id 0) ; JSON-RPC request counter
   pending     ; id -> result, filled by the on-message handler
@@ -97,8 +95,6 @@ settings from elsewhere."
   ready       ; non-nil once `initialize' has been answered
   warmed      ; non-nil once one request has been answered
   text)       ; the document as last sent, so didChange is skipped when equal
-
-;; --- transport --------------------------------------------------------------
 
 (defun emjupy--lsp-url (server)
   "Return the `jupyter-lsp' WebSocket URL on SERVER.
@@ -174,7 +170,7 @@ Do not wait: eldoc asks after every command."
        (websocket-p (emjupy-lsp-ws session))
        (websocket-openp (emjupy-lsp-ws session))))
 
-;; --- session ----------------------------------------------------------------
+;;;; Opening a session
 
 (defun emjupy--lsp-document-uri (nb)
   "Return the document URI for NB, on the SERVER's filesystem.
@@ -188,9 +184,8 @@ resolve against the code beside it."
 
 (defun emjupy--lsp-connect (nb)
   "Open an LSP session for NB, or return nil.
-
-Returns as soon as the socket is up; `initialize' is sent immediately
-and the answer collected on the first request that needs it."
+Return as soon as the socket is up; `initialize' is sent at once, and
+its answer read by the first request that needs it."
   (let* ((server (emjupy-notebook-server nb))
          (session (make-emjupy-lsp
                    :server server
@@ -400,12 +395,6 @@ as a notebook opens: nil means not yet."
     (when (called-interactively-p 'interactive)
       (message "[emjupy] Language-server session closed."))))
 
-;; --- positions --------------------------------------------------------------
-
-;;;; Positions and edits
-
-;; --- what the notebook asks for ---------------------------------------------
-
 ;;;; The shadow document
 
 (defun emjupy--sanitize-for-lsp (string)
@@ -430,7 +419,7 @@ copy the server sees is changed."
   "Each notebook's shadow content, with what it was built from.")
 
 (defun emjupy--build-shadow-content (nb)
-  "Concatenate every code cell in NB into one Python source, section-marked.
+  "Return NB's code cells as one Python source, each under its marker.
 Asked after every command, for completion and eldoc; rebuilt only when
 the cells changed.  A source is replaced, never changed in place, so the
 same cells holding the same source objects build the same content."
@@ -450,7 +439,7 @@ same cells holding the same source objects build the same content."
         content))))
 
 (defun emjupy--build-shadow-content-1 (nb)
-  "Concatenate every code cell in NB into one Python source, section-marked."
+  "Build NB's shadow content anew; see `emjupy--build-shadow-content'."
   (mapconcat
    (lambda (cell) (concat (emjupy--shadow-cell-marker (emjupy-cell-id cell))
                           "\n"
@@ -643,8 +632,8 @@ ARGS carry ID, METHOD, PARAMS, RESULT and ERROR as jsonrpc defines them."
 The WebSocket is the connection that matters, but Eglot also keeps a
 placeholder process for it -- see `emjupy-eglot-idle-command' -- and the
 standard shutdown is what takes the server out of Eglot's table.
-Closing only the WebSocket left one such process behind for every
-notebook ever opened.  CLEANUP is passed on."
+Closing only the WebSocket would leave one such process for every
+notebook opened.  CLEANUP is passed on."
   (let ((ws (emjupy-eglot-server-ws server)))
     (when (and (websocket-p ws) (websocket-openp ws))
       (websocket-close ws)))

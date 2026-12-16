@@ -105,9 +105,9 @@ Null where an array or a source belongs means none.  Signal a
 
 (defun emjupy--source-lines (source)
   "Split SOURCE into an nbformat `source' array.
-Every line keeps its newline EXCEPT the last, matching the nbformat
-convention -- appending one unconditionally makes each save/reload
-cycle grow the cell by a trailing blank line."
+Every line keeps its newline but the last, as in nbformat: a newline
+after the last line would add a blank line to the cell at each save and
+reload."
   (let* ((lines (split-string (or source "") "\n"))
          (n (length lines)))
     (vconcat
@@ -119,7 +119,7 @@ cycle grow the cell by a trailing blank line."
   "Return a stable nbformat >=4.5 id for CELL, creating one if needed.
 Cells created inside emjupy have no notebook id yet; nbformat_minor 5
 requires one on every cell, so a notebook missing them fails
-`nbformat.validate' and is rejected by nbconvert and friends."
+`nbformat.validate', and nbconvert and other tools reject it."
   (or (emjupy-cell-nb-id cell)
       (setf (emjupy-cell-nb-id cell)
             (substring (md5 (format "%s-%s" (emjupy-cell-id cell)
@@ -127,9 +127,9 @@ requires one on every cell, so a notebook missing them fails
 
 (defun emjupy--normalize-output (out)
   "Return OUT with the fields the nbformat v4 schema requires.
-Kernels don't always send `metadata', and an execute_result without
-`execution_count' is invalid -- both make a saved notebook fail
-validation even though it looks fine in emjupy."
+Kernels do not always send `metadata', and an execute_result without
+`execution_count' is invalid: either makes a saved notebook fail
+validation, though emjupy draws it."
   (if (not (hash-table-p out))
       out
     (let ((o (copy-hash-table out))
@@ -170,7 +170,7 @@ validation even though it looks fine in emjupy."
     request))
 
 (defun emjupy--serialize-notebook (nb)
-  "Serialize NB `emjupy-notebook' struct back to strict nbformat v4 JSON."
+  "Return NB, an `emjupy-notebook', as nbformat v4 JSON text."
   (let ((data (make-hash-table :test 'equal)))
     (puthash "nbformat" 4 data)
     (puthash "nbformat_minor" 5 data)

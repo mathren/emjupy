@@ -40,7 +40,7 @@
 (defcustom emjupy-widget-scripts
   '("https://cdn.jsdelivr.net/npm/requirejs@2.3.7/require.js"
     "https://cdn.jsdelivr.net/npm/@jupyter-widgets/html-manager@1.0.15/dist/embed-amd.js")
-  "The scripts a widget\\='s page loads: RequireJS, then the widget manager.
+  "The scripts a widget's page loads: RequireJS, then the widget manager.
 Each a URL or a file name; a file needs no network."
   :type '(repeat string)
   :group 'emjupy-advanced)
@@ -50,10 +50,10 @@ Each a URL or a file name; a file needs no network."
 (defconst emjupy--standard-widget-modules
   '("@jupyter-widgets/controls" "@jupyter-widgets/base"
     "@jupyter-widgets/output" "")
-  "The modules of ipywidgets\\=' own widgets, drawn in the notebook.")
+  "The modules of ipywidgets' own widgets, drawn in the notebook.")
 
 (defvar emjupy--bridge nil
-  "The bridge\\='s server process, or nil before the first page.")
+  "The bridge's server process, or nil before the first page.")
 
 (defvar emjupy--bridge-pages (make-hash-table :test 'equal)
   "Open pages, by their token: a plist of :kernel, :cell, :view, :models, :ws.")
@@ -61,8 +61,8 @@ Each a URL or a file name; a file needs no network."
 ;;;; Which widgets go to a page
 
 (defun emjupy--widget-scripted-p (s)
-  "Return non-nil if S, a widget\\='s state, is drawn by JavaScript of its own.
-Its view comes from a module other than ipywidgets\\=' own."
+  "Return non-nil if S, a widget's state, is drawn by JavaScript of its own.
+Its view comes from a module other than ipywidgets' own."
   (let ((module (gethash "_view_module" s)))
     (and (stringp module) (not (member module
                                        emjupy--standard-widget-modules)))))
@@ -170,7 +170,7 @@ holding the lists."
   "Fetch from KERNEL the MODULES, (NAME . VERSION) pairs, then call CALLBACK.
 CALLBACK is called with an alist of each module found to its file.
 Each is the copy for the classic notebook the widget package put in the
-kernel\\='s environment; one it has none of is left out, and the page\\='s
+kernel's environment; one it has none of is left out, and the page's
 widget manager fetches it from a CDN instead."
   (if (null modules)
       (funcall callback nil)
@@ -324,7 +324,7 @@ TITLE names it; MODULES maps module names to the files they are in."
     nil))
 
 (defun emjupy--bridge-on-message (ws frame)
-  "Handle FRAME from a page on WS: its greeting, or a widget\\='s message."
+  "Handle FRAME from a page on WS: its greeting, or a widget's message."
   (let* ((m (json-parse-string (websocket-frame-text frame)
                                :object-type 'hash-table))
          (type (gethash "type" m)))

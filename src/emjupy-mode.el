@@ -54,10 +54,6 @@ settings of `fundamental-mode'."
   :type '(choice (const :tag "None" nil) function)
   :group 'emjupy-editing)
 
-;;;; Timing hooks
-
-;;;; Copying text out
-
 ;;;; Keys
 
 ;; `C-c' followed by a plain letter is reserved for users (Key Binding
@@ -175,8 +171,6 @@ read from the mode itself, run in a temporary buffer."
       (pcase-dolist (`(,var . ,value) vars)
         (set (make-local-variable var) value)))))
 
-;;;; Two installations at once
-
 ;;;; The mode
 
 (defun emjupy--mode-line-status ()
@@ -233,7 +227,7 @@ changed them."
       (setq-local scroll-margin emjupy-scroll-margin))))
 
 (define-derived-mode emjupy-mode fundamental-mode "emjupy"
-  "Major mode for interactive Jupyter Notebook editing in Emacs."
+  "Major mode for editing and running Jupyter notebooks."
   ;; When shown, report the messages logged quietly while it was hidden.
   (add-hook 'window-buffer-change-functions #'emjupy--tell-unseen nil t)
   (emjupy--set-scrolling)

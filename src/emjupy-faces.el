@@ -243,9 +243,8 @@ display's palette, which on a tty turns a dark grey to black."
 
 (defun emjupy--blend-colors (a b alpha)
   "Blend ALPHA of colour B into colour A, returning a hex string.
-Returns nil if either colour is unknown to Emacs -- which happens on a
-terminal reporting `unspecified-bg', where there is nothing sensible to
-blend and the effect should simply be skipped."
+Return nil if either colour is unknown to Emacs, as on a terminal
+reporting `unspecified-bg': there is nothing to blend."
   (let ((ca (emjupy--color-rgb a))
         (cb (emjupy--color-rgb b)))
     (when (and ca cb)

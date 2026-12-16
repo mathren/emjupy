@@ -121,7 +121,7 @@ the whole fragment with its image."
     (nreverse found)))
 
 (defun emjupy--latex-available-p ()
-  "Return the backend that can actually render math here, or nil."
+  "Return the backend that can render math here, or nil."
   (pcase emjupy-latex-backend
     ('math-preview (and emjupy-probe-environment
                         (executable-find "math-preview") 'math-preview))
@@ -168,7 +168,7 @@ BODY may bring its delimiters or not; see `emjupy--latex-math'."
                                        emjupy-latex-scale fg))
                           ".png")
                   dir))
-           ;; Deliberately NOT org's full preamble.  That pulls in packages a
+           ;; Not Org's full preamble, which pulls in packages a
            ;; minimal TeX install does not have -- ulem, for one -- and then
            ;; every formula fails for want of something no formula needs.
            (org-latex-default-packages-alist '(("" "amsmath" t) (""
@@ -234,12 +234,11 @@ BODY may bring its delimiters or not; see `emjupy--latex-math'."
 (defun emjupy-latex-unrender-or-delete (&optional n)
   "Reveal the LaTeX source behind a rendered image, else delete backwards.
 
-A rendered fragment is an image laid OVER its source, so the source is
-still there and still editable -- but with the image covering it there
-is no way to see what is being typed.  Pressing \\[backward-delete-char]
-against one therefore takes the image away and leaves point after the
-last character of the formula, ready to edit.  Press it again and it
-deletes as usual.
+A rendered fragment is an image laid over its source, which stays in
+the buffer and can be edited, but cannot be seen while the image covers
+it.  So \\[backward-delete-char] against one takes the image away and
+leaves point after the last character of the formula, ready to edit.
+Pressed again, it deletes as usual.
 
 N is passed on when this is an ordinary deletion."
   (interactive "p")

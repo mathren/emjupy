@@ -55,9 +55,9 @@ Jupyter's own default, and the one a tunnel is usually pointed at."
 (defvar emjupy--kernel-history nil
   "Minibuffer history for kernel choices.")
 
-;; Tokens deliberately have NO history.  They are secrets.  A history would put
-;; them back on screen, and into savehist for anyone who saves it, which is
-;; what `read-passwd' avoids.
+;; Tokens have no history: they are secrets.  A history would put them back
+;; on screen, and into savehist for anyone who saves it, which is what
+;; `read-passwd' avoids.
 
 (defun emjupy--read-token (prompt)
   "Read a token or password for PROMPT without echoing it.
@@ -173,7 +173,7 @@ notebook a different kernel."
          (server (emjupy--intern-server base-url token)))
     (setq emjupy--current-server server)
 
-    ;; Prime the XSRF cookie before anything tries to write. /api does not
+    ;; Prime the XSRF cookie before anything tries to write.  /api does not
     ;; hand one out; only the HTML pages do.
     (emjupy--harvest-xsrf server)
 
@@ -197,7 +197,7 @@ notebook a different kernel."
 ;;;###autoload
 (defun emjupy-list-notebooks (&optional server)
   "Fetch SERVER's root contents and prompt to open or create a notebook.
-Returns the notebook buffer.  SERVER defaults to this buffer's server,
+Return the notebook buffer.  SERVER defaults to this buffer's server,
 or the last one logged into."
   (interactive)
   (let* ((server (or server (emjupy--server)))
@@ -270,8 +270,8 @@ ALREADY-OPEN non-nil means BUF showed it before: point stays."
 
 (defun emjupy--attach-bound-kernel (nb buf server)
   "Attach NB, shown in BUF, to the kernel bound to SERVER's port, if any.
-So opening a notebook drops you into the kernel already running behind
-that tunnel, rather than into a dead buffer needing a connect step."
+So a notebook opens attached to the kernel already running behind the
+tunnel, with no step to connect it."
   (when-let* ((kernel-id (emjupy-server-kernel-id server)))
     (with-current-buffer buf
       (condition-case err
@@ -283,8 +283,8 @@ that tunnel, rather than into a dead buffer needing a connect step."
 
 ;;;###autoload
 (defun emjupy-open-notebook (path &optional server)
-  "Fetch PATH from SERVER, parse it, and render it in `emjupy-mode'.
-Returns the notebook buffer."
+  "Fetch PATH from SERVER, parse it, and draw it in `emjupy-mode'.
+Return the notebook buffer."
   (let* ((server (or server (emjupy--server)))
          (open (get-buffer (emjupy--notebook-buffer-name path server))))
     ;; Already open with unsaved changes: show it as it is.  Fetching it
@@ -316,13 +316,13 @@ Returns the notebook buffer."
         (message "[emjupy] Opened notebook: %s%s" path
                  (if (emjupy-server-kernel-id server)
                      ""
-                   (format ". Press %s to select or spawn a kernel."
+                   (format ". Press %s to select or start a kernel."
                            (substitute-command-keys "\\[emjupy-connect-kernel-interactive]"))))
         buf))))
 
 ;;;###autoload
 (defun emjupy-create-notebook (&optional server)
-  "Create a brand new blank notebook on SERVER and open it."
+  "Create an empty notebook on SERVER and open it."
   (interactive)
   (let* ((server (or server (emjupy--server)))
          (raw-name (read-string "New notebook name (default Untitled.ipynb): "
@@ -331,7 +331,7 @@ Returns the notebook buffer."
          (filename (if (string-match-p "\\.ipynb$" name) name
                      (concat name ".ipynb")))
          (req-body (emjupy--notebook-request (emjupy--new-notebook-json []))))
-    (message "[emjupy] Creating %s on Jupyter server..." filename)
+    (message "[emjupy] Creating %s on the Jupyter server..." filename)
     (let ((response (emjupy--http-request "PUT" server
                                           (emjupy--contents-path filename)
                                           (json-serialize req-body))))
@@ -437,15 +437,13 @@ Changes since then, saved or not, are lost, so ask first."
       (message "[emjupy] %s reverted to its checkpoint" path))))
 
 (defun emjupy-export-py (&optional local)
-  "Export this notebook as a plain Python file in percent format.
-The default destination is next to the notebook, on the server it came
-from.  The file is written through the same Contents API the notebook is
-read through, so it lands next to the .ipynb on that machine.  That
-makes this work for a remote kernel, without TRAMP or extra
-configuration.
+  "Export this notebook as a Python file in percent format.
+By default the file goes next to the notebook, on its server, written
+through the Contents API the notebook is read through: this works for a
+remote kernel, with no TRAMP or other setup.
 
-With a prefix argument, LOCAL, write to a local file instead.  A TRAMP
-file name works there, if you would rather push it somewhere else."
+With a prefix argument, LOCAL, write a file on this machine instead; a
+TRAMP file name writes it on another."
   (interactive "P")
   (let* ((nb (emjupy--notebook))
          (server (emjupy-notebook-server nb))
@@ -590,12 +588,9 @@ menu was opened from, `transient--original-buffer'."
 
 ;;;###autoload (autoload 'emjupy-menu "emjupy" nil t)
 (transient-define-prefix emjupy-menu ()
-  "Show what emjupy can do, grouped by what you are trying to do.
-
-There are some forty bindings, and `C-h m' lists them in the order they
-were defined rather than the order anyone thinks in.  This groups them,
-and can be used as a menu in its own right: everything here runs from
-this buffer."
+  "Show what emjupy can do, grouped by task.
+\\[describe-mode] lists the bindings in the order they were defined;
+this menu groups them, and runs each in this buffer."
   [:description emjupy--menu-title
                 ["Run"
                  ("c" "this cell, then move on" emjupy-execute-cell-and-goto-next)

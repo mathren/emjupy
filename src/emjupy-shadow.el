@@ -66,7 +66,7 @@ completion and eldoc paths, once per keystroke."
 (defcustom emjupy-shadow-host nil
   "TRAMP prefix reaching the machine the kernel runs on, or nil.
 Needed only for a kernel elsewhere: the directory it reports, say
-`/srv/nb/sub', names a path on ITS machine, which here would be a local
+`/srv/nb/sub', names a path on its machine, which here would be a local
 one.  So it is used only when addressable:
 
   (setq emjupy-shadow-host \"/ssh:box:\")
@@ -107,11 +107,11 @@ short pause and no more; editing and running cells do not depend on it."
 (defcustom emjupy-shadow-when-kernel-unreachable t
   "Non-nil means a local language server runs when the kernel is elsewhere.
 
-The shadow file then sits on THIS machine, so what the server describes
+The shadow file then sits on this machine, so what the server describes
 is this machine: its interpreter, its packages, and none of the modules
 that live beside the notebook.  For ordinary Python that is mostly
 right and worth having; for anything that depends on the environment the
-code will actually run in, it is confidently wrong.
+code runs in, it is wrong, and does not say so.
 
 Set it to nil to have no language support at all in that case rather
 than approximate support.  Either way, `emjupy-shadow-host' or
@@ -135,9 +135,8 @@ than approximate support.  Either way, `emjupy-shadow-host' or
   "Keymap active in the transient markdown-cell edit buffer.")
 
 (define-minor-mode emjupy-cell-edit-mode
-  "Minor mode for the transient markdown-cell edit buffer.
-Opened by
-`emjupy-edit-cell-externally'."
+  "Minor mode for the buffer editing one markdown cell.
+Opened by `emjupy-edit-cell-externally'."
   :lighter " emjupy-edit"
   :keymap emjupy-cell-edit-mode-map)
 
@@ -162,7 +161,7 @@ Opened by
   (interactive)
   (unless (and emjupy--edit-source-cell
                (buffer-live-p emjupy--edit-source-notebook-buffer))
-    (user-error "This buffer isn't an emjupy cell-edit buffer"))
+    (user-error "This buffer is not an emjupy cell-edit buffer"))
   (let ((new-source (string-trim-right (buffer-string) "\n"))
         (cell emjupy--edit-source-cell)
         (nb-buf emjupy--edit-source-notebook-buffer)
@@ -179,8 +178,6 @@ Opened by
   (when (y-or-n-p "Discard changes to this cell? ")
     (kill-buffer)))
 
-;; --- Code cells: persistent multi-cell shadow buffer with Eglot ------------
-
 ;;;; Editing all the code
 
 (defvar-local emjupy--edit-shadow-notebook nil
@@ -195,10 +192,9 @@ Opened by
   "Keymap active in the shared multi-cell code shadow-buffer.")
 
 (define-minor-mode emjupy-shadow-edit-mode
-  "Minor mode for the persistent shared-code shadow buffer.
-Opened by
-`emjupy-edit-cell-externally' for code cells.  Eglot manages this
-buffer like any ordinary Python file."
+  "Minor mode for the shadow buffer, holding all the notebook's code.
+Opened by `emjupy-edit-cell-externally' for a code cell.  Eglot manages
+this buffer as any Python file."
   :lighter " emjupy-shadow")
 
 ;;;; The shadow file
@@ -228,7 +224,7 @@ Only the fallback, an ordinary Eglot, reads the file where it is."
 (defun emjupy--shadow-must-stay-here-p (nb)
   "Return non-nil when NB's shadow belongs on this machine but its files do not.
 
-That is exactly when the WebSocket transport is in use and the notebook
+That is when the WebSocket transport is in use and the notebook
 is somewhere this machine cannot reach as a plain path."
   (and (emjupy--shadow-stays-here-p nb)
        (let ((dir (emjupy--notebook-directory nb)))
@@ -248,9 +244,8 @@ is somewhere this machine cannot reach as a plain path."
                                      emjupy-shadow-directory))))
              ;; Not beside a notebook that lives elsewhere when the shadow must
              ;; stay here: that would make a local directory named after a
-             ;; remote
-             ;; path.  The socket transport never reads the file, so a temporary
-             ;; directory serves.
+             ;; remote path.  The socket transport never reads the file, so a
+             ;; temporary directory serves.
              (beside (and (not explicit)
                           emjupy-shadow-beside-notebook
                           (not (emjupy--shadow-must-stay-here-p nb))
@@ -276,7 +271,7 @@ The kernel is asked first: it runs in the notebook's directory.  Then
   (or (emjupy--notebook-directory-from-kernel nb)
       (let* ((server (emjupy-notebook-server nb))
              ;; A root set by hand says where the files are, and is taken at
-             ;; its word.  One derived from a kernel is a path on THAT
+             ;; its word.  One derived from a kernel is a path on that
              ;; machine: a plain name that is no directory here names
              ;; something else, or nothing.
              (configured (and server (emjupy--configured-root-for server)))
@@ -488,13 +483,12 @@ inverse of what `emjupy--cell-shadow-delegate' does on the way in."
 
 (defun emjupy-commit-shadow-edit ()
   "Commit this shadow buffer back into the notebook.
-Each `# %% [emjupy:ID]' section is written into its cell.
-Sections for cells you didn't touch are written
-back unchanged; the shadow buffer and its Eglot connection stay alive for
-next time."
+Each `# %% [emjupy:ID]' section is written into its cell; a cell whose
+section was not changed is left as it was.  The shadow buffer and its
+Eglot connection are kept for next time."
   (interactive)
   (unless emjupy--edit-shadow-notebook
-    (user-error "This buffer isn't an emjupy shadow-edit buffer"))
+    (user-error "This buffer is not an emjupy shadow-edit buffer"))
   (let* ((nb emjupy--edit-shadow-notebook)
          (sections (emjupy--parse-shadow-sections (buffer-string)))
          (nb-buf (emjupy-notebook-buffer nb))

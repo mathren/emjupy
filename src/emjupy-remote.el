@@ -55,10 +55,9 @@ nil disables `d'."
 A host name -- what you would type after `ssh' -- or an alist keyed by
 server label, or nil to work it out from the running tunnel.
 
-This is a HOST and not a path, deliberately.  The path comes from the
-kernel and differs per notebook, so a setting that included one would
-have to be changed for every project on the same machine; a host is the
-same for all of them."
+This is a host, not a path: the path comes from the kernel and differs
+per notebook, so a setting that included one would have to change for
+every project on the machine, while the host is the same for all."
   :type '(choice (const :tag "Work it out" nil)
                  (string :tag "Host, e.g. box")
                  (alist :key-type string :value-type string))
@@ -95,7 +94,7 @@ under the root.  The second off the end of the first is the root:
              (rel (and rel (directory-file-name rel))))
         (cond
          ;; The notebook sits in the root itself, so the kernel's directory
-         ;; IS the root.
+         ;; is the root.
          ((null rel) cwd)
          ((string-suffix-p (concat "/" rel) cwd)
           (let ((root (substring cwd 0 (- (length cwd) (length rel) 1))))
@@ -107,7 +106,7 @@ under the root.  The second off the end of the first is the root:
 (defun emjupy--server-relative-path (server absolute)
   "Return ABSOLUTE as a path relative to SERVER's root, or nil.
 The Contents API's paths are relative, a language server's absolute.
-Nil for a path outside the root."
+Return nil for a path outside the root."
   (let ((root (and server (emjupy--remote-root-for server))))
     (when (and root absolute)
       (let ((root (file-name-as-directory (directory-file-name root))))

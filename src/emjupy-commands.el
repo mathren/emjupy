@@ -33,15 +33,15 @@
 
 (defun emjupy-insert-cell-at (nb index new-cell)
   "Put NEW-CELL into NB at INDEX and draw it without rebuilding the buffer.
-Returns non-nil when it was done incrementally, nil when the caller
-should fall back to a full redraw."
+Return non-nil when done so, nil when the caller should redraw the
+whole notebook."
   (emjupy--atomic-redraw nil
     (let* ((cells (append (emjupy-notebook-cells nb) nil))
            (following (nth index cells))
            (at (cond
                 ;; before an existing cell: at its start
                 (following (car (emjupy--cell-region following)))
-                ;; at the very end: after the last cell there is
+                ;; at the end: after the last cell there is
                 (cells (cdr (emjupy--cell-region (car (last cells)))))
                 ;; an empty notebook has nowhere to be incremental about
                 (t nil))))
@@ -77,8 +77,8 @@ should fall back to a full redraw."
 
 (defun emjupy-delete-cell-at (nb cell)
   "Remove CELL from NB and erase it without rebuilding the buffer.
-
-Returns non-nil when it was done incrementally."
+Return non-nil when done so, nil when the caller should redraw the
+whole notebook."
   (emjupy--atomic-redraw nil
     (let ((region (emjupy--cell-region cell)))
       (when (and region (emjupy--overlays-sane-p))
@@ -140,8 +140,7 @@ WHERE is `above' or `below'."
 
 (defun emjupy-move-cell-up ()
   "Move the cell at point up, swapping it with the cell above.
-Since a cell's output lives inside its own struct rather than as a
-separate entity, the output always travels with its cell automatically."
+The output is part of the cell, so it moves with it."
   (interactive)
   (emjupy--as-one-undo-step
     (emjupy--sync-all-cells)
@@ -201,7 +200,7 @@ separate entity, the output always travels with its cell automatically."
 Text before point stays in this cell; text from point on moves to a new
 cell of the same type just below, and point follows it there.
 
-The output of BOTH halves is discarded, along with the execution count.
+The output of both halves is discarded, along with the execution count.
 Neither half has been run as it now stands, so keeping the results would
 attribute them to source that never produced them."
   (interactive)
@@ -249,7 +248,7 @@ The two sources are joined with a newline between them, the upper cell
 absorbs the lower, and point lands at the seam, where the second cell
 began.
 
-The output of BOTH cells is discarded, along with their execution
+The output of both cells is discarded, along with their execution
 counts.
 
 The cells must be of the same type; merging code into prose, or the
@@ -557,7 +556,7 @@ real Python buffer, indented there, and the answer copied back.  A cell
 is not a file, so the line's context is the cell, which is what a
 notebook user means by it.
 
-In a markdown cell, and outside any cell, TAB simply inserts."
+In a markdown cell, and outside any cell, insert a tab."
   (interactive)
   (let ((cell (emjupy--cell-at-point)))
     (if (not (and cell (eq (emjupy-cell-type cell) 'code)))

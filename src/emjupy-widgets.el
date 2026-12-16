@@ -117,7 +117,7 @@ so many changes in a row cost one redraw."
     (define-key map (kbd "<left>") #'emjupy-widget-decrease)
     (define-key map (kbd "<right>") #'emjupy-widget-increase)
     map)
-  "Keymap on a widget\\='s controls.")
+  "Keymap on a widget's controls.")
 
 ;;;; Drawing a widget from the shape of its state
 
@@ -621,7 +621,7 @@ cell."
 
 (defun emjupy--widget-step (id direction cell)
   "Move the number of the widget with comm ID a step in DIRECTION, in CELL.
-A widget with a `base\\=' is logarithmic: a step multiplies by the base."
+A widget with a `base' is logarithmic: a step multiplies by the base."
   (let* ((state (emjupy--widget-state id))
          (step (or (gethash "step" state) 1))
          (value (gethash "value" state))
@@ -672,7 +672,7 @@ Numbers stay numbers if VALUE's were."
 (defun emjupy--widget-read (state arg)
   "Ask for a new value for the widget whose state is STATE.
 What is asked for follows the value's kind; ARG is the end of a range
-being edited, 0 or 1.  Returns the value to send."
+being edited, 0 or 1.  Return the value to send."
   (let* ((value (gethash "value" state))
          (limits (emjupy--widget-limits state))
          (bounds (and (numberp (car limits))

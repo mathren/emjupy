@@ -278,7 +278,7 @@ CORNER is the left corner glyph; with LABEL nil a footer is returned."
     (put-text-property 0 end 'face 'emjupy-box-line text)
     text))
 
-;; --- Keeping the rules the right width ------------------------------------
+;;;; Keeping the rules the right width
 
 (defun emjupy--footer-rule ()
   "Return the plain rule closing a cell's box."
@@ -320,7 +320,7 @@ box says that it is collapsed rather than absent."
            (fill (max 0 (- (emjupy--box-width) (string-width prefix) 1))))
       (concat prefix (make-string fill ?─) "┘\n"))))
 
-;; --- Markdown highlighting -------------------------------------------------
+;;;; Markdown highlighting
 
 (defconst emjupy--markdown-fallback-rules
   ;; (REGEXP GROUP FACE).  Applied in order with `add-face-text-property', so
@@ -340,7 +340,7 @@ box says that it is collapsed rather than absent."
     ;; links and images: [label](target)
     ("!?\\[\\([^]]*\\)\\](\\([^)]*\\))" 1 link)
     ("!?\\[\\([^]]*\\)\\](\\([^)]*\\))" 2 font-lock-comment-face)
-    ;; bold before italic, so ** isn't mistaken for a single *
+    ;; bold before italic, so ** is not taken for a single *
     ("\\(\\*\\*\\|__\\)\\(?:[^*_\n]\\|\\*[^*]\\)+?\\1" 0 bold)
     ("\\(?:^\\|[^*_\\]\\)\\([*_]\\)\\([^*_\n]+?\\)\\1" 0 italic)
     ;; inline code last: it wins visually over emphasis inside it
@@ -539,9 +539,9 @@ TEXT as it is if a line is longer than `emjupy--fontify-max-line'."
   "Return TEXT highlighted for CELL-TYPE; see `emjupy--fontify-as'."
   (with-temp-buffer
     (insert text)
-    ;; delay-mode-hooks avoids running the user's own mode hooks (linters,
-    ;; minor modes, etc.) in this throwaway buffer -- same technique
-    ;; org-mode uses to fontify source blocks.
+    ;; `delay-mode-hooks' keeps the user's mode hooks -- linters, minor
+    ;; modes -- from running in this temporary buffer, as Org does to
+    ;; fontify source blocks.
     (cond
      ((eq cell-type 'code)
       ;; Quiet: python-mode cannot guess the indentation of a fragment, and
@@ -877,9 +877,9 @@ prints are two outputs."
                 (push out acc)))))))))
 
 (defun emjupy--render-image-output (payload &optional type)
-  "Convert PAYLOAD output into an Emacs image object of TYPE (default png).
-Bitmap MIME payloads arrive base64-encoded; `image/svg+xml' arrives as
-literal markup and must not be decoded."
+  "Return PAYLOAD, an output's image data, as an Emacs image of TYPE.
+TYPE is png by default.  A bitmap comes base64-encoded; `image/svg+xml'
+comes as markup, and is not decoded."
   (let* ((type (or type 'png))
          (image-data (if (eq type 'svg)
                          (emjupy--mime-text payload)
@@ -978,8 +978,8 @@ callback would leave the box silently empty."
                        (nth 0 image) (length (nth 2 image)) (nth 1 image))
                'face 'shadow)))
      (text (insert (emjupy--mime-text text) "\n"))
-     ;; Some bundle we don't know how to show at all: say so rather than
-     ;; rendering an empty box.
+     ;; A bundle of no type emjupy can show: say so, rather than draw
+     ;; an empty box.
      (data
       (let ((mimes (cl-loop for k being the hash-keys of data collect k)))
         (when mimes
@@ -1138,7 +1138,7 @@ a stream, its text as drawn, and the width it was folded at."
   "Give CELL's output box, from START to point, its overlay.
 WIDEST is its widest line before folding, PIECES the outputs drawn."
   (let* ((ov (make-overlay start (point)))
-         ;; "├" instead of "┌": this line IS the input box's bottom
+         ;; "├" instead of "┌": this line is the input box's bottom
          ;; edge, continuing straight into the output box's top edge.
          (header (emjupy--rule (emjupy--cell-out-label cell) "├"))
          (footer (emjupy--footer-rule)))
@@ -1226,16 +1226,16 @@ cell's border is drawn."
     (user-error "This cell's code is hidden: click its marker to show it")))
 
 (defun emjupy--draw-cell (cell)
-  "Render CELL at point using overlays for boundary boxes and live outputs."
+  "Draw CELL at point, with overlays for its box and its output box."
   (let* ((type (emjupy-cell-type cell))
          (source (emjupy-cell-source cell))
          (outputs (emjupy-cell-outputs cell))
-         ;; Only show the output box when the cell actually has output --
-         ;; e.g. a bare `import numpy as np' shouldn't grow an empty box.
+         ;; An output box only for a cell with output: `import numpy as
+         ;; np' has none, and gets no empty box.
          (has-outputs (and (eq type 'code) outputs (> (length outputs) 0)))
          (src-start (point)))
 
-    ;; 1. Insert source code (syntax-highlighted per cell type) and tag text
+    ;; 1.  The source, highlighted for the cell's type, its text tagged.
     (let ((to-insert (emjupy--fontify-as (if (string-empty-p source)
                                              "\n" source) type)))
       (insert to-insert)
@@ -1259,7 +1259,7 @@ cell's border is drawn."
     (when (eq type 'markdown)
       (emjupy--preview-latex-in src-start (point)))
 
-    ;; 2. Source Box Overlay
+    ;; 2.  The source box's overlay.
     (let* ((ov (make-overlay src-start (point)))
            ;; The rules carry the cell background too, so the outline reads
            ;; as the edge of the paper rather than floating on the canvas.
@@ -1284,7 +1284,7 @@ cell's border is drawn."
       (setf (emjupy-cell-overlay cell) ov)
       (emjupy--hide-code-of cell))
 
-    ;; 3. Output Box Overlay
+    ;; 3.  The output box, and its overlay.
     (when (and has-outputs (not (emjupy--cell-outputs-hidden-p cell)))
       (emjupy--draw-cell-output cell))
 

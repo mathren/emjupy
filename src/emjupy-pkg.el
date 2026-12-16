@@ -8,9 +8,8 @@
 
 ;; This file is not part of GNU Emacs.
 
-;; This file is generated/maintained alongside emjupy.el; a multi-file package
-;; needs it so package.el knows the name, version and dependencies without
-;; loading any code.
+;; Kept beside emjupy.el: a multi-file package needs it, so package.el
+;; knows the name, version and dependencies without loading any code.
 
 (define-package "emjupy" "0.2.9"
                 "Interactive Jupyter notebooks over HTTP and WebSocket"

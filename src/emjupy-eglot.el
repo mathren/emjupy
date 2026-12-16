@@ -62,10 +62,9 @@ to t, a server starts when one is next needed."
     eglot-find-typeDefinition)
   "Eglot commands redirected to the shadow buffer when run in a notebook.
 
-Each is advised so that inside `emjupy-mode' it runs against the buffer
-Eglot actually manages, with point at the matching position, and any
-edits it makes are pulled back into the cells.  Outside `emjupy-mode'
-the advice does nothing at all."
+Each is advised so that inside `emjupy-mode' it runs in the buffer Eglot
+manages, at the matching position, and the edits it makes are copied
+back into the cells.  Outside `emjupy-mode' the advice does nothing."
   :type '(repeat symbol)
   :group 'emjupy-advanced)
 
@@ -422,19 +421,17 @@ not attached.  Return nil while making it is backing off."
 ;;;; Editing all the code
 
 (defun emjupy-edit-cell-externally ()
-  "Edit the cell at point with real language tooling.
+  "Edit the cell at point in a buffer of its own.
 
-Code cells open a persistent, shared Python buffer containing ALL of the
-notebook's code cells (marked `# %% [emjupy:ID]'), with Eglot started
-automatically -- so completions, diagnostics, and go-to-def are aware of
-definitions from every cell, not just this one, and there's nothing extra for
-you to run.  \\[emjupy-commit-shadow-edit] commits every section you touched
-back into its cell; \\[emjupy-abort-shadow-edit] discards uncommitted edits.
-The buffer and its Eglot connection persist, so only the first use per session
-pays the language-server startup cost.
+A code cell opens a Python buffer holding all the notebook's code cells,
+each marked `# %% [emjupy:ID]', with Eglot attached: completion,
+diagnostics and definitions see every cell.
+\\[emjupy-commit-shadow-edit] copies each section you changed back into
+its cell; \\[emjupy-abort-shadow-edit] discards the changes not copied.
+The buffer and its Eglot connection are kept, so only the first use in a
+session waits for the language server to start.
 
-Markdown cells open their own simple edit buffer instead -- cross-cell
-LSP awareness doesn't apply to prose."
+A markdown cell opens in an edit buffer of its own."
   (interactive)
   (emjupy--sync-all-cells)
   (let* ((cell (get-text-property (point) 'emjupy-cell))
@@ -453,7 +450,7 @@ LSP awareness doesn't apply to prose."
 
 (defmacro emjupy--tolerating-paths-not-here (&rest body)
   "Run BODY with `find-buffer-visiting' answering nil for a name not here.
-A language server beside the kernel answers with paths on ITS machine,
+A language server beside the kernel answers with paths on its machine,
 which Emacs reads as local ones.  Looking for a buffer visiting one
 signals when a directory on the way cannot be read here, and that ends
 the request before the name can be rewritten to one that does reach the
@@ -821,9 +818,8 @@ buffer current.  Return FN's value, or nil outside a code cell."
 
 (defun emjupy--cell-completion-at-point ()
   "Return completions for the cell at point.
-This is a `completion-at-point-functions' entry; it delegates to Eglot via the
-shared code shadow buffer, so completions see definitions from every
-cell in the notebook, automatically."
+A `completion-at-point-functions' entry.  Eglot answers in the shadow
+buffer, so names defined in any cell of the notebook complete."
   (emjupy--cell-shadow-delegate
    (lambda (cell-start shadow-start buf)
      ;; Eglot's capf signals a jsonrpc-error when its server is gone: skip the
@@ -834,7 +830,7 @@ cell in the notebook, automatically."
                              'completion-at-point-functions)
                           ;; a server gone between the check and the call
                           (jsonrpc-error
-                           (message "[emjupy] completion unavailable: %s"
+                           (message "[emjupy] Completion unavailable: %s"
                                     (error-message-string err))
                            nil)))))
        (when (consp result)

@@ -99,8 +99,8 @@ different local ports -- be live in one Emacs session.")
 
 (defvar emjupy--current-server nil
   "Default `emjupy-server' for commands run outside a notebook buffer.
-Inside a notebook buffer the notebook's OWN server is always used
-instead; this is only the fallback for things like `emjupy-login'.")
+Inside a notebook buffer the notebook's own server is used; this is the
+fallback, for commands such as `emjupy-login'.")
 
 (defvar-local emjupy--buffer-notebook nil
   "The `emjupy-notebook' struct associated with the current buffer.")
@@ -406,7 +406,7 @@ same object, so notebooks already pointing at it stay valid."
   (or (and emjupy--buffer-notebook
            (emjupy-notebook-server emjupy--buffer-notebook))
       emjupy--current-server
-      (user-error "Not logged in! Call `emjupy-login' first")))
+      (user-error "Not logged in: call `emjupy-login' first")))
 
 (defun emjupy--notebook ()
   "Return this buffer's notebook, or signal a clear error."
@@ -450,10 +450,10 @@ message."
 ;;;; What this Emacs can display
 
 (defun emjupy--image-displayable-p (type)
-  "Return non-nil if this Emacs can actually display an image of TYPE.
-Both halves matter: a tty frame can't show images at all, and a build
-without the relevant library (very common for `emacs-nox') will make
-`create-image' signal rather than degrade."
+  "Return non-nil if this Emacs can display an image of TYPE.
+Both are checked: a text terminal shows no images, and in a build
+without TYPE's library, such as `emacs-nox', `create-image' signals an
+error."
   (and (display-graphic-p)
        (image-type-available-p type)))
 

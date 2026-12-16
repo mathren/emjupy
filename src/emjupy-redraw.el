@@ -415,8 +415,7 @@ Its source and output box, and the newline after them."
 
 (defun emjupy--draw-cell-at (cell at)
   "Draw CELL at position AT, leaving the rest of the buffer alone.
-
-Returns the number of characters inserted."
+Return the number of characters inserted."
   (let ((inhibit-read-only t)
         (buffer-undo-list t)
         ;; emjupy's own drawing, not an edit to re-highlight
@@ -719,7 +718,7 @@ nothing."
 (defun emjupy--redraw-notebook-keeping-point ()
   "Redraw the notebook without disturbing where the user is typing.
 Not with TARGET-CELL, which moves point to the start of that cell."
-  ;; What is on screen goes back into the cells FIRST: the redraw rebuilds the
+  ;; What is on screen goes back into the cells first: the redraw rebuilds the
   ;; buffer from them, and anything typed since the last sync would be lost.
   (emjupy--sync-all-cells)
   (let* ((cell (emjupy--cell-at-point))

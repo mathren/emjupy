@@ -745,7 +745,7 @@ of a socket marked refused; raise others as usual."
 (defun emjupy-connect-kernel (notebook kernel-id &optional kernel-name)
   "Attach NOTEBOOK to KERNEL-ID on its own server, over its own WebSocket.
 KERNEL-NAME, when given, is the kernelspec name to record.
-Returns the `emjupy-kernel'.  Each notebook keeps its own kernel, so
+Return the `emjupy-kernel'.  Each notebook keeps its own kernel, so
 several notebooks -- from several servers -- stay live at once."
   ;; A new connection, or a kernel restarted under the same id, is told
   ;; the width again.
@@ -831,8 +831,8 @@ several notebooks -- from several servers -- stay live at once."
   "Create a session for NOTEBOOK and return its kernel description, or nil.
 NAME is the kernel to start, by default the one NOTEBOOK records.
 
-Returns nil rather than signalling if the server will not make one, so
-the caller can fall back to a bare kernel."
+Return nil, rather than signal, if the server will not make one, so the
+caller can fall back to a kernel without a session."
   (let ((server (emjupy-notebook-server notebook))
         (path (emjupy-notebook-path notebook))
         (body (make-hash-table :test 'equal))
@@ -881,12 +881,12 @@ notebook made elsewhere, gives way to python3, saying so."
                    "POST" server "/api/kernels"
                    (json-serialize (emjupy--json-object "name" name)))))
          (new-id (gethash "id" res)))
-    (message "[emjupy] Started %s kernel (%s) for %s. Connecting..."
+    (message "[emjupy] Started %s kernel (%s) for %s.  Connecting..."
              name new-id (emjupy-notebook-path notebook))
     (emjupy-connect-kernel notebook new-id name)))
 
 (defun emjupy-connect-kernel-interactive ()
-  "Select an existing kernel, or spawn a new one, for THIS notebook.
+  "Select an existing kernel, or start a new one, for this notebook.
 Kernels already driving another open notebook are marked, since
 attaching two notebooks to one kernel makes them share state."
   (interactive)
@@ -1448,14 +1448,14 @@ so cells run in a row are synced once rather than once each."
       (user-error "The connection to this notebook's kernel is down: %s reconnects"
                   (substitute-command-keys "\\[emjupy-reconnect-kernel]")))
     (unless (emjupy--ws-live-p kernel)
-      (user-error "This notebook has no kernel! Use %s to select or start one"
+      (user-error "This notebook has no kernel: %s selects or starts one"
                   (substitute-command-keys "\\[emjupy-connect-kernel-interactive]")))
 
     (let ((cell (emjupy--cell-at-point)))
       (unless cell
         (user-error "No cell found at point"))
 
-      ;; 1.  Sync ALL cells: the code sent is read from the cell, and a fallback
+      ;; 1.  Sync all cells: the code sent is read from the cell, and a fallback
       ;; redraw rebuilds the notebook from the cells.
       (unless synced (emjupy--sync-all-cells))
       (run-hook-with-args 'emjupy-before-execute-functions cell)
@@ -1464,7 +1464,7 @@ so cells run in a row are synced once rather than once each."
       ;; the run ends without output, so the cells below do not jump.
       (emjupy--mark-output-stale cell)
 
-      ;; 3. Build execution payload
+      ;; 3.  Build the request.
       (let* ((code (emjupy-cell-source cell))
              (req (emjupy--make-execute-request code :allow-stdin t))
              (msg-id (car req))
@@ -1498,10 +1498,9 @@ so cells run in a row are synced once rather than once each."
 With a numeric prefix N, do so N times: \\[universal-argument] 5
 \\[emjupy-execute-cell-and-goto-next] runs five cells.
 
-If this is the last cell, a new empty one is made below and point goes
-there -- so running the last cell leaves you ready to write the next
-thing rather than stranded at the bottom.  With N, only after the last
-of them: running past the end stops there.
+After the last cell, a new empty cell is made below, and point goes
+there, ready for the next one.  With N, only after the last of them:
+running past the end stops there.
 
 Point is taken from the cell list rather than by walking the buffer: the
 executed cell may still be redrawing as its output arrives, and
@@ -1575,11 +1574,10 @@ one cell each."
 ;;;; Interrupting and restarting
 
 (defun emjupy-interrupt-kernel ()
-  "Interrupt whatever this notebook's kernel is running.
-This is the equivalent of an interrupt signal in a terminal.  The
-running cell stops with a KeyboardInterrupt.  The session is left alone:
-variables, imports, everything.  Use \\[emjupy-restart-kernel] when you
-want the session itself thrown away."
+  "Interrupt what this notebook's kernel is running.
+As with \\`C-c' in a terminal, the running cell stops with a
+KeyboardInterrupt.  The session, with its variables and imports, is
+kept; \\[emjupy-restart-kernel] discards it."
   (interactive)
   (let* ((nb (emjupy--notebook))
          (kernel (emjupy-notebook-kernel nb)))
@@ -1592,17 +1590,17 @@ want the session itself thrown away."
              (emjupy-kernel-id kernel))))
 
 (defun emjupy-restart-kernel ()
-  "Restart THIS notebook's kernel and reconnect its websocket.
+  "Restart this notebook's kernel and reconnect its WebSocket.
 Other open notebooks, and their kernels, are untouched."
   (interactive)
   (let* ((nb (emjupy--notebook))
          (kernel (emjupy-notebook-kernel nb)))
     (unless (and kernel (emjupy-kernel-id kernel))
-      (user-error "This notebook has no kernel! Use %s to select or start one"
+      (user-error "This notebook has no kernel: %s selects or starts one"
                   (substitute-command-keys "\\[emjupy-connect-kernel-interactive]")))
     ;; Ask first: a restart throws away every variable in the session, and
     ;; there is no undo for that.  C-c C-x C-r is one slip from C-c C-x C-c,
-    ;; which merely reconnects.
+    ;; which only reconnects.
     (unless (y-or-n-p
              (format "Restart the kernel for %s -- all variables will be lost?"
                      (emjupy-notebook-path nb)))
@@ -1610,7 +1608,7 @@ Other open notebooks, and their kernels, are untouched."
     (emjupy--restart-kernel-1 nb)))
 
 (defun emjupy--restart-kernel-1 (nb)
-  "Restart NB's kernel and reconnect its websocket; nothing asked."
+  "Restart NB's kernel and reconnect its WebSocket, without asking."
   (let ((kernel (emjupy-notebook-kernel nb)))
     (let ((kernel-id (emjupy-kernel-id kernel))
           (server (emjupy-notebook-server nb))
@@ -1633,7 +1631,7 @@ Other open notebooks, and their kernels, are untouched."
   "Return NB's kernel, or say how to have one."
   (let ((kernel (emjupy-notebook-kernel nb)))
     (unless (and kernel (emjupy-kernel-id kernel))
-      (user-error "This notebook has no kernel! Use %s to select or start one"
+      (user-error "This notebook has no kernel: %s selects or starts one"
                   (substitute-command-keys
                    "\\[emjupy-connect-kernel-interactive]")))
     kernel))
@@ -1703,9 +1701,9 @@ nil."
             problems))))))
 
 (defun emjupy-reconnect-kernel ()
-  "Reopen this notebook's WebSocket to the SAME kernel.
-For when the tunnel dropped but the remote kernel kept running: the
-kernel's state is intact, only Emacs's socket needs re-establishing."
+  "Reopen this notebook's WebSocket to the same kernel.
+For a tunnel that dropped while the kernel kept running: the kernel and
+its state are kept, and only the connection is made again."
   (interactive)
   (let* ((nb (emjupy--notebook))
          (kernel (emjupy-notebook-kernel nb)))

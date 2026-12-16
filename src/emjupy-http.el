@@ -123,9 +123,8 @@ Separators stay; \"..\" is sent as written, for the server to judge."
 
 (defun emjupy--http-exists-p (server path)
   "Return non-nil if PATH exists in SERVER's contents.
-
-Nil for a 404, which is the answer to the question; any other failure
-is not an answer, and is signalled."
+Return nil for a 404, which answers the question; signal any other
+failure, which does not."
   (condition-case err
       (progn (emjupy--http-request "GET" server (emjupy--contents-path path)) t)
     (emjupy-http-status
@@ -288,7 +287,7 @@ Asynchronous if CALLBACK is given.  A request refused for its XSRF
 cookie signals `emjupy-http-xsrf', unless FINAL: then it is reported as
 any refusal is."
   ;; A write needs an XSRF cookie unless the token authenticates us, and the
-  ;; REST endpoints never hand one out -- so go and get one first.
+  ;; REST endpoints never hand one out -- so fetch one first.
   (unless (or (string= method "GET")
               (emjupy-server-xsrf server)
               (let ((tok (emjupy-server-token server)))
@@ -312,7 +311,7 @@ any refusal is."
       (let ((buffer (url-retrieve-synchronously full-url t nil 5)))
         (unless buffer
           (signal 'emjupy-http-error
-                  (list "Network error: Could not reach"
+                  (list "Network error: could not reach"
                         (emjupy--redact-url full-url))))
         (let* ((response (emjupy--http-read-response buffer server))
                (status (or (car response) 200))
@@ -335,7 +334,7 @@ Reports the HTTP status on failure, and carries SERVER's XSRF cookie."
       (emjupy--http-send method server path body callback)
     ;; A missing or rotated cookie is recoverable: fetch a fresh one and try
     ;; once more, rather than making the user reconnect over a cookie that
-    ;; has simply aged out.
+    ;; has aged out.
     (emjupy-http-xsrf
      (setf (emjupy-server-xsrf server) nil)
      (if (emjupy--harvest-xsrf server)
