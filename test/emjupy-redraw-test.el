@@ -486,6 +486,35 @@ run ended."
           (dolist (o rules)
             (should (= (overlay-start o) (1- (overlay-end box))))))))))
 
+(ert-deftest emjupy-test-a-redrawn-output-keeps-the-cursor-on-its-line ()
+  "Redrawing an output box puts the cursor back on its line and column.
+Deleting the box dropped it to the box's first line, and the window,
+kept on the cursor's line, moved: each click on a widget button below
+the first line of its output moved the notebook a line."
+  (let* ((out (emjupy-test--stream-named "stdout" "one\ntwo\nthree\n"))
+         (cells (vector (make-emjupy-cell :id (emjupy--new-cell-id)
+                                          :type 'code :source "run()"
+                                          :outputs (vector out)
+                                          :metadata (make-hash-table))
+                        (make-emjupy-cell :id (emjupy--new-cell-id)
+                                          :type 'code :source "x = 1"
+                                          :outputs []
+                                          :metadata (make-hash-table)))))
+    (emjupy-test--with-notebook cells buf nb
+      (with-current-buffer buf
+        (goto-char (point-min))
+        (search-forward "two")
+        (backward-char 1)
+        (puthash "text" "one\nTWO!\nthree\n" out)
+        (emjupy--redraw-cell-output (aref cells 0))
+        (should (looking-at "O!"))
+        ;; at the start of the next cell, it stays there
+        (goto-char (overlay-start (emjupy-cell-overlay (aref cells 1))))
+        (should (looking-at "x = 1"))
+        (puthash "text" "one\n" out)
+        (emjupy--redraw-cell-output (aref cells 0))
+        (should (looking-at "x = 1"))))))
+
 (ert-deftest emjupy-test-appending-declines-what-could-change-earlier-lines ()
   "A carriage return, a colour escape, or an unfinished line is drawn whole.
 Each can change how what came before looks; the result is still right."

@@ -127,22 +127,21 @@ drawn, and no carriage return or colour escape in it."
 
 (defun emjupy--views ()
   "Return what each window showing this buffer should keep in view.
-Each element is (WINDOW ANCHOR DISTANCE).  ANCHOR is a marker at the
-start of the cursor's line, or of the window's first line if the cursor
-is not visible.  DISTANCE is that line's height from the window's top,
-in pixels."
+Each element is (WINDOW ANCHOR DISTANCE CURSOR).  ANCHOR is a marker at
+the start of the cursor's line, CURSOR then non-nil, or of the window's
+first line if the cursor is not visible.  DISTANCE is that line's height
+from the window's top, in pixels."
   (let (views)
     (dolist (w (get-buffer-window-list (current-buffer) nil t))
       (let* ((start (window-start w))
              (wpoint (window-point w))
+             (cursor (pos-visible-in-window-p wpoint w))
              (anchor (save-excursion
-                       (goto-char (if (pos-visible-in-window-p wpoint w)
-                                      wpoint
-                                    start))
+                       (goto-char (if cursor wpoint start))
                        (line-beginning-position)))
              (seen (pos-visible-in-window-p anchor w t)))
         (when (and seen (>= anchor start))
-          (push (list w (copy-marker anchor) (nth 1 seen)) views))))
+          (push (list w (copy-marker anchor) (nth 1 seen) cursor) views))))
     views))
 
 (defun emjupy--anchor-y (w anchor)
@@ -157,9 +156,14 @@ then scroll part of the first line by the remainder.  A figure is a
 single tall line, so whole-line scrolling alone cannot keep the cursor
 in place."
   (dolist (view views)
-    (pcase-let ((`(,w ,anchor ,distance) view))
+    (pcase-let ((`(,w ,anchor ,distance ,cursor) view))
       (when (and (window-live-p w) (eq (window-buffer w) (current-buffer))
                  (marker-buffer anchor))
+        ;; The cursor's line, where the redraw put the cursor back: a marker
+        ;; in text drawn again falls to the start of that text.
+        (when cursor
+          (set-marker anchor (save-excursion (goto-char (window-point w))
+                                             (line-beginning-position))))
         (set-window-vscroll w 0 t)
         (let ((tries 30) y)
           (while (and (> tries 0)
@@ -214,6 +218,33 @@ redraw the notebook.  What the windows show stays where it was."
     (emjupy--with-rules-once
       (emjupy--redraw-cell-output-1 cell))))
 
+(defun emjupy--cursors-in (start end)
+  "Return where the cursors between START and END are, to put them back.
+The buffer's point, and each other window's on this buffer, as (WINDOW
+LINE COLUMN), counted from START; WINDOW is nil for the point, and LINE
+is t at END."
+  (cl-loop for w in (cons nil (delq (selected-window)
+                                    (get-buffer-window-list nil nil t)))
+           for pos = (if w (window-point w) (point))
+           when (<= start pos end)
+           collect (save-excursion
+                     (goto-char pos)
+                     (list w (if (= pos end) t
+                               (count-lines start (line-beginning-position)))
+                           (- pos (line-beginning-position))))))
+
+(defun emjupy--put-cursors-back (cursors start end)
+  "Put CURSORS, from `emjupy--cursors-in', back between START and END.
+Each goes to its line and column, as near as the new text allows."
+  (pcase-dolist (`(,w ,line ,column) cursors)
+    (let ((pos (if (eq line t) end
+                 (save-excursion
+                   (goto-char start)
+                   (forward-line line)
+                   (min end (+ (point) (min column (- (line-end-position)
+                                                      (point)))))))))
+      (if w (set-window-point w pos) (goto-char pos)))))
+
 (defun emjupy--redraw-cell-output-1 (cell)
   "Redraw CELL's output box, the rules rebuilt by the caller's batch."
   (or (emjupy--append-stream-output cell)
@@ -223,7 +254,10 @@ redraw the notebook.  What the windows show stays where it was."
           (let* ((live-out (and (overlayp out)
                                 (eq (overlay-buffer out) (current-buffer))))
                  (start (if live-out (overlay-start out) (overlay-end src)))
-                 (end (if live-out (overlay-end out) start)))
+                 (end (if live-out (overlay-end out) start))
+                 ;; Deleting the box would drop each cursor in it to its
+                 ;; start: a button clicked moved the notebook a line.
+                 (cursors (emjupy--cursors-in start end)))
             (emjupy--atomic-redraw t
               (let ((new-end start))
                 (let ((inhibit-read-only t)
@@ -245,7 +279,8 @@ redraw the notebook.  What the windows show stays where it was."
                   ;; notebook costs as much as all its output, on every update.
                   (when emjupy-protect-non-cell-regions
                     (emjupy--make-read-only start new-end))
-                  (emjupy--reconcile-rules))
+                  (emjupy--reconcile-rules)
+                  (emjupy--put-cursors-back cursors start new-end))
                 ;; Done after the edit, since the shift is the size it turned
                 ;; out to be rather than the size expected.
                 (emjupy--undo-adjust start end (- new-end end))))
