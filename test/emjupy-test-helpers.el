@@ -274,7 +274,7 @@ point already on one; and the keys moving by lines, which stand in for
     emjupy-interrupt-kernel emjupy-restart-kernel emjupy-reconnect-kernel
     emjupy-connect-kernel-interactive emjupy-save-notebook emjupy-login
     emjupy-switch-notebook emjupy-export-py emjupy-status
-    emjupy-show-traceback emjupy-lsp-diagnose emjupy-version
+    emjupy-show-traceback emjupy-lsp-diagnose emjupy-lsp-restart emjupy-version
     ;; open a different buffer, or only move point
     emjupy-edit-cell-externally emjupy-menu
     emjupy-next-cell emjupy-previous-cell

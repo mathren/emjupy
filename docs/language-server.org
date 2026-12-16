@@ -153,6 +153,8 @@ without waiting.  Until it answers, no language server is attached.
 =M-x emjupy-lsp-diagnose= says which server a notebook uses: "over the
 Jupyter WebSocket" is the one beside the kernel, "a local process" the
 fallback.
+=M-x emjupy-lsp-restart= shuts it down and chooses again, as when the
+kernel first connected: the server's if it offers one, else one here.
 
 * Jumping into modules beside a remote notebook
 

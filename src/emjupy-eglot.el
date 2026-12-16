@@ -145,6 +145,33 @@ hand.  Reports what it found rather than failing quietly."
         (when route
           (emjupy--attach-language-server nb route))))))
 
+(defun emjupy-lsp-restart ()
+  "Restart this notebook's language server, choosing it again.
+Shut down the one attached, running or not, forget how it was reached
+and why, and start as when the kernel first connected: the server's,
+beside the kernel, if it offers one, else one on this machine."
+  (interactive)
+  (let* ((nb (or (emjupy--notebook) (user-error "Not in a notebook")))
+         (server (emjupy-notebook-server nb))
+         (shadow (emjupy-notebook-shadow-buffer nb)))
+    (when (buffer-live-p shadow)
+      (with-current-buffer shadow
+        (let ((old (eglot-current-server)))
+          ;; A dead server does not answer the shutdown request; the
+          ;; cleanup that matters runs anyway.
+          (when old (ignore-errors (eglot-shutdown old))))
+        (kill-local-variable 'eglot--cached-server)))
+    (emjupy-lsp-shutdown nb)
+    (setf (emjupy-notebook-lsp-route nb) nil
+          (emjupy-notebook-lsp-reason nb) nil)
+    (when server
+      (remhash (emjupy-server-base-url server) emjupy--lsp-offered))
+    (setq emjupy--lsp-last-failure nil
+          emjupy--lsp-blocked-until nil
+          emjupy--shadow-blocked-until nil)
+    (message "[emjupy] Restarting the language server...")
+    (emjupy-start-language-support nb)))
+
 (defun emjupy--decide-lsp-route (nb)
   "Return how NB reaches its language server, deciding it the first time.
 The value is `socket' or `local', as `emjupy-notebook-lsp-route', or nil

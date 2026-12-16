@@ -666,6 +666,7 @@ this buffer."
     ("x v" "variables here" emjupy-debug-variables)]
    ["Language server"
     ("d" "diagnose it" emjupy-lsp-diagnose)
+    ("U" "restart it" emjupy-lsp-restart)
     ("v" "which emjupy is this" emjupy-version)]])
 
 (provide 'emjupy-notebook)

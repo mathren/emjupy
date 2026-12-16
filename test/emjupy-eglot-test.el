@@ -1059,6 +1059,28 @@ ordinary Eglot starts first -- it raced the right one, over TRAMP."
                         (should-not attached)
                         (should-not (string-match-p "this machine" (emjupy--mode-line-status)))))
 
+(ert-deftest emjupy-test-restarting-the-language-server-chooses-again ()
+  "`emjupy-lsp-restart' shuts the attached server down, even a dead one,
+and asks the server again: once it offers one, that one is used."
+  (let ((offers nil) (shut nil))
+    (emjupy-test--routing offers
+      (emjupy-start-language-support nb)
+      (should (eq (emjupy-notebook-lsp-route nb) 'local))
+      (setq offers t)
+      (let ((shadow (generate-new-buffer " shadow")))
+        (unwind-protect
+            (progn
+              (setf (emjupy-notebook-shadow-buffer nb) shadow)
+              (cl-letf (((symbol-function 'eglot-current-server)
+                         (lambda () (and (eq (current-buffer) shadow) 'old)))
+                        ((symbol-function 'eglot-shutdown)
+                         (lambda (s &rest _) (push s shut)
+                           (error "Dead server"))))
+                (emjupy-lsp-restart)))
+          (kill-buffer shadow)))
+      (should (equal shut '(old)))
+      (should (eq (emjupy-notebook-lsp-route nb) 'socket)))))
+
 (ert-deftest emjupy-test-the-fallback-is-plain-to-see ()
   "A server offering none: a language server here, said, and marked in
 the mode line for as long as it lasts."
