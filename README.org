@@ -28,7 +28,7 @@ an ssh tunnel.  The notebook stays a standard =.ipynb= that any other
 Jupyter tool opens.
 
 
-* Try it in under 2 minutes with =emacs -Q=...
+* Try it with =emacs -Q=...
 
 ...without touching your own Emacs configuration.
 
