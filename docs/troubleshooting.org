@@ -23,14 +23,14 @@ With =C-u=, emjupy also forgets the environment chosen for each folder.
 * Diagnosing slowness
 
 To diagnose which part is slow, set =emjupy-language-support= to nil to
-disable every path that contacts a language server. That is:
+disable every path that contacts a language server.  That is:
 completion, eldoc, =M-.= (left to Emacs's other xref backends), the
 server started when a notebook opens, and the commands that ask a
-server for something, which then say there is none. Notebooks,
-kernels, output and rendering stay as they are. If the delay goes
-away, it came from language support. The setting takes effect at once,
-in notebooks already open. =emjupy-edit-cell-externally= still opens all
-the code in one buffer, without a server. Set back to t, a server
+server for something, which then say there is none.  Notebooks,
+kernels, output and rendering stay as they are.  If the delay goes
+away, it came from language support.  The setting takes effect at once,
+in notebooks already open.  =emjupy-edit-cell-externally= still opens all
+the code in one buffer, without a server.  Set back to t, a server
 starts when one is next needed.
 
 =emjupy-slow-hook-threshold= is a number of seconds.  emjupy reports
@@ -63,7 +63,7 @@ the server.
 
 * A cell shows as running and never finishes
 
-If the cell is not really still working, the kernel probably died: it
+If the cell is not still working, the kernel probably died: it
 ran out of memory, or the code exited.  The server then restarted it
 without telling the notebook.  =C-c C-x C-c= reconnects to the new
 kernel and ends the run.  The old kernel's state is gone.

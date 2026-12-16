@@ -322,7 +322,7 @@ make recipe-check
 ** Compiling one file by hand
 
 =M-x byte-compile-file= compiles against =load-path=.  If emjupy is also
-installed from an archive, =(require 'emjupy-core)= finds the INSTALLED
+installed from an archive, =(require 'emjupy-core)= finds the installed
 copy, and a module added since then is not found.  "Cannot open load
 file: emjupy-remote" means that, not a fault in the file.
 =make compile= puts =src/= first.  By hand, put the checkout first on
@@ -363,10 +363,10 @@ its base path, or a saved notebook that no other tool opens.
 
 | Variable           | Meaning                                                   |
 |--------------------+-----------------------------------------------------------|
-| =EMJUPY_TEST_URL=    | =host:port= of a running server (the LOCAL end of a tunnel) |
+| =EMJUPY_TEST_URL=    | =host:port= of a running server (the local end of a tunnel) |
 | =EMJUPY_TEST_TOKEN=  | its token                                                 |
 | =EMJUPY_TEST_ROOT=   | server root dir, for the nbformat-validation test         |
-| =EMJUPY_TEST_URL2=   | a SECOND server, for the multi-server tests               |
+| =EMJUPY_TEST_URL2=   | a second server, for the multi-server tests               |
 | =EMJUPY_TEST_TOKEN2= | its token (defaults to =EMJUPY_TEST_TOKEN=)                 |
 
 For the *remote* path, point =EMJUPY_TEST_URL= at the local end of an ssh

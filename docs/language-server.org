@@ -138,7 +138,7 @@ A language server reads only the files of its machine:
 | Language server            | Your own modules | Standard library and packages                 |
 |----------------------------+------------------+-----------------------------------------------|
 | beside the kernel (remote) | found            | found -- the kernel's own                     |
-| on this machine (fallback) | *not found*        | found -- but THIS machine's, not the kernel's |
+| on this machine (fallback) | *not found*        | found -- but this machine's, not the kernel's |
 
 To work on a remote kernel on another machine, =M-.= needs
 =jupyter-lsp= and a language server remotely *where the kernel runs* (see

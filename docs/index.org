@@ -77,7 +77,7 @@ jump to step 4.
 * Features
 - persistent kernel session (to load large dataset once and re-use
   them)
-- remote or local kernel (just needs port and token)
+- remote or local kernel (needs only a port and a token)
 - in-line rendering of output including images
 - adopts the kernel already running behind a port, and the Python
   environment it runs in

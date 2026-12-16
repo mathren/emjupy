@@ -5,7 +5,7 @@
 * Multiple cursors
 
 =multiple-cursors.el= works in a notebook, except that a command
-redrawing the WHOLE notebook moves its fake cursors to the start of the
+redrawing the whole notebook moves its fake cursors to the start of the
 buffer, where the next edit lands.  Measured with cursors on three lines
 of one cell:
 

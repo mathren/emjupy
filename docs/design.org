@@ -121,7 +121,7 @@ How wide output is drawn, and when the kernel is told the width, is in
 [[file:usage.org][Using a notebook]].
 
 Output is redrawn at most a few times a second, and only in its own
-cell.  When a stream has only grown at its end, emjupy draws just the
+cell.  When a stream has only grown at its end, emjupy draws only the
 new text.  An update then costs what it adds, not what the output holds.
 This applies only when nothing already drawn can look different: the
 same outputs, the stream grown at its end, the same width, a whole line
