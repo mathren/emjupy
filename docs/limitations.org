@@ -17,10 +17,10 @@ of one cell:
 | a cell's type is changed (=C-c C-t=)       | cursors collapse to the start |
 | =M-x emjupy-re-render=                     | cursors collapse to the start |
 
-Rendering a markdown cell redraws the whole notebook, and so does
-undoing a structural change.  To edit across cells, =C-c '= opens every
-code cell in one Python buffer, where multiple cursors and every other
-tool work.  =C-c C-c= there writes the changes back.
+Undoing a structural change redraws the whole notebook too.  To edit
+across cells, =C-c '= opens every code cell in one Python buffer, where
+multiple cursors and every other tool work.  =C-c C-c= there writes the
+changes back.
 
 * A kernel that dies mid-cell leaves the cell running
 

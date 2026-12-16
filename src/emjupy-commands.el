@@ -779,8 +779,8 @@ so the result is the rendered form, not anything from a kernel."
 
 (defun emjupy-refresh-appearance ()
   "Re-derive page colours from the theme and redraw open notebooks.
-Useful after changing `emjupy-output-color' or loading a theme in an
-Emacs too old for `enable-theme-functions'."
+Useful after changing `emjupy-output-color'.  Enabling or disabling a
+theme re-derives the colours by itself."
   (interactive)
   (emjupy--sync-theme-colors)
   (dolist (buf (emjupy--notebook-buffers))

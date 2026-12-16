@@ -34,11 +34,10 @@
 
 (defcustom emjupy-output-render-interval 0.15
   "Seconds to let cell output accumulate before redrawing.
-A redraw rebuilds the whole notebook, so one per arriving message would
-freeze Emacs.  A `tqdm' loop sends a message per iteration, and each
-redraw of a notebook with figures costs tens of milliseconds.
-Coalescing them bounds the cost to one redraw per interval however fast
-the output comes."
+A `tqdm' loop sends a message per iteration, and redrawing a cell of
+figures costs tens of milliseconds, so one redraw per message would
+freeze Emacs.  Output arriving within the interval is drawn in one
+redraw, however fast it comes."
   :type 'number
   :group 'emjupy-advanced)
 
