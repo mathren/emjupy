@@ -130,7 +130,8 @@ one notebook; for all of them:
 (setq emjupy-render-latex t)
 #+end_src
 
-Math between =$...$=, =$$...$$=, =\\(...\\)= and =\\[...\\]= is then
+Math between =$...$=, =$$...$$=, =\\(...\\)= and =\\[...\\]=, and a display
+environment such as =align= or =equation=, alone or inside =$$=, is then
 shown *on screen* as an image.  The first and third forms are inline,
 and the others are displayed, as in LaTeX.  The image is an overlay.
 The cell holds and saves the LaTeX as written, and hovering shows the
@@ -151,7 +152,11 @@ Formulae are drawn in the theme's foreground on a transparent background;
 size.  Images are cached by content /and colour/: redrawing does not
 re-run LaTeX, and a theme switch regenerates them.  =emjupy= uses a
 minimal preamble (amsmath and amssymb), not org's full package list,
-which a small TeX install lacks.
+which a small TeX install lacks; it adds what Jupyter's MathJax knows
+and LaTeX does not: =\bm= where the =bm= package is installed, =\lt=,
+=\gt= and =\href=.  A formula LaTeX cannot render stays as source, and
+the echo area says once what LaTeX objected to, such as =Undefined
+control sequence= for a macro defined only in MathJax.
 
 ** Editing a rendered formula
 

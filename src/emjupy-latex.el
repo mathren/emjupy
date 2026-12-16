@@ -69,14 +69,24 @@ given."
 
 ;;;; LaTeX
 
+(defconst emjupy--latex-environments
+  "\\(?:equation\\|align\\|gather\\|multline\\|flalign\\|alignat\\|eqnarray\\)\\*?"
+  "Regexp of the environments that are display math of their own.")
+
 (defconst emjupy--latex-delimiters
-  '(("\\\\\\[" . "\\\\\\]")
+  `(("\\\\\\[" . "\\\\\\]")
     ("\\$\\$"  . "\\$\\$")
     ("\\\\("   . "\\\\)")
-    ("\\$"     . "\\$"))
+    ("\\$"     . "\\$")
+    (,(concat "\\\\begin{" emjupy--latex-environments "}")
+     . ,(concat "\\\\end{" emjupy--latex-environments "}")))
   "Opening/closing math delimiter regexps, longest first.
 `$$' has to be tried before `$', or a display block reads as two empty
-inline ones.")
+inline ones.  A display environment needs none: Jupyter shows a bare
+\\begin{align} as math.")
+
+(emjupy--defcache emjupy--latex-failed 'equal
+  "Images LaTeX could not make, so a redraw does not try them again.")
 
 (defconst emjupy--latex-process
   '(dvipng :programs ("latex" "dvipng")
@@ -134,10 +144,30 @@ the whole fragment with its image."
 (defun emjupy--latex-math (fragment)
   "Return FRAGMENT as LaTeX in math mode.
 A fragment with its delimiters -- $...$, $$...$$, \\(...\\), \\[...\\]
--- is used as written; a bare body is taken as inline math."
-  (if (string-match-p "\\`[ \t\n]*\\(?:\\$\\|\\\\[[(]\\)" fragment)
-      fragment
-    (concat "$" fragment "$")))
+-- is used as written; a bare body is taken as inline math.  A display
+environment, such as align, is used without the $$ or \\[...\\] around
+it: LaTeX refuses one inside display math, though MathJax takes it."
+  (cond
+   ((string-match (concat "\\`[ \t\n]*\\(?:\\$\\$\\|\\\\\\[\\)?[ \t\n]*"
+                          "\\(\\\\begin{" emjupy--latex-environments "}"
+                          "\\(?:.\\|\n\\)*\\\\end{" emjupy--latex-environments "}\\)"
+                          "[ \t\n]*\\(?:\\$\\$\\|\\\\\\]\\)?[ \t\n]*\\'")
+                  fragment)
+    (match-string 1 fragment))
+   ((string-match-p "\\`[ \t\n]*\\(?:\\$\\|\\\\[[(]\\)" fragment)
+    fragment)
+   (t (concat "$" fragment "$"))))
+
+(defun emjupy--latex-error ()
+  "Return the first error LaTeX reported to Org's preview, or nil."
+  (when-let* ((log (get-buffer "*Org Preview LaTeX Output*")))
+    (with-current-buffer log
+      (goto-char (point-min))
+      (when (re-search-forward "^! \\(.*\\)" nil t)
+        (let ((what (match-string-no-properties 1)))
+          (if (re-search-forward "^l\\.[0-9]+ \\(.*\\)" nil t)
+              (format "%s at %s" what (match-string-no-properties 1))
+            what))))))
 
 (defun emjupy--latex-colour (colour)
   "Return COLOUR if Emacs can resolve it, else black.
@@ -178,6 +208,11 @@ BODY may bring its delimiters or not; see `emjupy--latex-math'."
             (concat "\\documentclass{article}\n"
                     "\\usepackage[usenames]{color}\n"
                     "[PACKAGES]\n[DEFAULT-PACKAGES]\n"
+                    ;; What MathJax, which Jupyter uses, knows and LaTeX
+                    ;; does not: bm where it is installed, and three macros.
+                    "\\IfFileExists{bm.sty}{\\usepackage{bm}}{}\n"
+                    "\\providecommand{\\lt}{<}\\providecommand{\\gt}{>}\n"
+                    "\\providecommand{\\href}[2]{#2}\n"
                     "\\pagestyle{empty}"))
            (opts (copy-sequence org-format-latex-options)))
       (setq opts (plist-put opts :scale emjupy-latex-scale))
@@ -190,7 +225,8 @@ BODY may bring its delimiters or not; see `emjupy--latex-math'."
           (progn
             ;; Cached by content hash: dragging a slider over a notebook full
             ;; of formulae should not re-run LaTeX for each redraw.
-            (unless (file-exists-p file)
+            (unless (or (file-exists-p file)
+                        (gethash file emjupy--latex-failed))
               ;; Pass the buffer: without it org uses its :html- options, black
               ;; on transparent, and ignores `emjupy-latex-scale'.
               (let ((org-preview-latex-process-alist
@@ -199,10 +235,15 @@ BODY may bring its delimiters or not; see `emjupy--latex-math'."
                                           (current-buffer) 'dvipng)))
             (when (and (file-exists-p file) (emjupy--image-displayable-p 'png))
               (create-image file 'png nil :ascent 'center)))
-        ;; Catch any error: org reports a failed LaTeX run as a plain `error'.
+        ;; Catch any error: org reports a failed LaTeX run as a plain `error',
+        ;; naming a missing .dvi rather than what LaTeX said.  Said once.
         (error
-         (message "[emjupy] LaTeX preview failed: %s"
-                  (error-message-string err))
+         (puthash file t emjupy--latex-failed)
+         (message "[emjupy] LaTeX could not render %s: %s"
+                  (truncate-string-to-width
+                   (replace-regexp-in-string "[ \t\n]+" " " (string-trim body))
+                   60 nil nil "...")
+                  (or (emjupy--latex-error) (error-message-string err)))
          nil)))))
 
 (defun emjupy--preview-latex-in (start end)

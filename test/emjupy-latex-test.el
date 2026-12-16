@@ -301,6 +301,74 @@ Nothing tested this end to end, and a formula had stopped rendering."
           (should (directory-files dir nil "\\.png\\'")))
       (delete-directory temporary-file-directory t))))
 
+(ert-deftest emjupy-test-a-display-environment-is-math-of-its-own ()
+  "An align or equation environment goes to LaTeX without $$ around it.
+Jupyter's MathJax takes $$\\begin{align}...$$, and a bare
+\\begin{align}; LaTeX refused the first, \"Erroneous nesting of equation
+structures\", and the second was not found."
+  (should (equal (emjupy--latex-math "$$\\begin{align} a &= b \\end{align}$$")
+                 "\\begin{align} a &= b \\end{align}"))
+  (should (equal (emjupy--latex-math "\\[\n\\begin{equation*}\nE\n\\end{equation*}\n\\]")
+                 "\\begin{equation*}\nE\n\\end{equation*}"))
+  (should (equal (emjupy--latex-math "\\begin{gather} x \\end{gather}")
+                 "\\begin{gather} x \\end{gather}"))
+  ;; aligned is used inside math, and stays there
+  (should (equal (emjupy--latex-math "$$\\begin{aligned} a \\end{aligned}$$")
+                 "$$\\begin{aligned} a \\end{aligned}$$"))
+  (with-temp-buffer
+    (insert "See \\begin{align} a &= b \\end{align} and $x$.")
+    (should (equal (mapcar (lambda (f) (buffer-substring (car f) (cadr f)))
+                           (emjupy--latex-fragments (point-min) (point-max)))
+                   '("\\begin{align} a &= b \\end{align}" "$x$")))))
+
+(ert-deftest emjupy-test-a-formula-latex-refuses-is-said-once ()
+  "A formula LaTeX cannot render is reported with LaTeX's own error, once.
+Org's message named a .dvi file not produced and its own settings, and
+came again at every redraw."
+  (skip-unless (require 'org nil t))
+  (let ((runs 0) (said nil)
+        (temporary-file-directory (make-temp-file "emjupy-tmp" t)))
+    (unwind-protect
+        (cl-letf (((symbol-function 'emjupy--latex-available-p)
+                   (lambda () 'org))
+                  ((symbol-function 'org-create-formula-image)
+                   (lambda (&rest _)
+                     (setq runs (1+ runs))
+                     (with-current-buffer
+                         (get-buffer-create "*Org Preview LaTeX Output*")
+                       (erase-buffer)
+                       (insert "! Undefined control sequence.\nl.12 $\\R\n"))
+                     (error "File \"/tmp/x.dvi\" wasn't produced")))
+                  ((symbol-function 'message)
+                   (lambda (fmt &rest args)
+                     (push (apply #'format fmt args) said))))
+          (clrhash emjupy--latex-failed)
+          (with-temp-buffer
+            (should-not (emjupy--latex-image "$\\R^n$"))
+            (should-not (emjupy--latex-image "$\\R^n$")))
+          (should (= runs 1))
+          (should (equal said '("[emjupy] LaTeX could not render $\\R^n$: Undefined control sequence. at $\\R"))))
+      (clrhash emjupy--latex-failed)
+      (delete-directory temporary-file-directory t))))
+
+(ert-deftest emjupy-test-what-mathjax-knows-renders ()
+  "Macros MathJax knows and LaTeX does not render: \\lt, \\gt, \\href, \\bm."
+  (skip-unless (and (executable-find "latex") (executable-find "dvipng")
+                    (require 'org nil t)))
+  (let* ((temporary-file-directory (make-temp-file "emjupy-tmp" t))
+         (dir (expand-file-name (format "emjupy-latex-%s/" (user-login-name))
+                                temporary-file-directory)))
+    (unwind-protect
+        (cl-letf (((symbol-function 'emjupy--latex-available-p)
+                   (lambda () 'org)))
+          (with-temp-buffer
+            (dolist (f '("$a \\lt b \\gt c$" "$\\href{u}{x}$"
+                         "$$\\begin{align} a &= b \\\\ c &= d \\end{align}$$"))
+              (emjupy--latex-image f)))
+          (should (= (length (directory-files dir nil "\\.png\\'")) 3)))
+      (clrhash emjupy--latex-failed)
+      (delete-directory temporary-file-directory t))))
+
 (provide 'emjupy-latex-test)
 
 ;;; emjupy-latex-test.el ends here
