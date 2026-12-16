@@ -298,8 +298,6 @@ reverse, would silently reinterpret one of them."
                                   (+ (overlay-start ov) seam)))))
               above)))))))
 
-;;;###autoload
-
 ;;;; Output
 
 (defun emjupy-toggle-cell-output ()
@@ -830,8 +828,6 @@ background is wider than the box."
                  (format "  -- background is %d column(s) wider" (- pad
                                                                     rule-width))
                ""))))
-
-;;;###autoload
 
 ;;;; Tracebacks and hidden output
 

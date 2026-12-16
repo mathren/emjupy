@@ -596,8 +596,6 @@ adopted again.  A language server serving another buffer stays."
         (eglot--on-shutdown server))
       (setf (emjupy-notebook-shadow-buffer nb) nil))))
 
-;;;###autoload
-
 ;;;; In a notebook buffer
 
 (defun emjupy-shadow-enable ()

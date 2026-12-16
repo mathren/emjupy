@@ -325,8 +325,6 @@ the callback called with its address."
                                        thereis (gethash mime data))))
            return data))
 
-;;;###autoload
-
 ;;;; Opening an output
 
 (defun emjupy-open-output (&optional data)
