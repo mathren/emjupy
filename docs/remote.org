@@ -12,8 +12,15 @@ A server reached through an SSH tunnel answers at =localhost=:
 ssh -L 9999:localhost:9999 box
 #+end_src
 
-so its address does not name the machine the files are on.  emjupy finds
-it, in order, from:
+If nothing listens on the port, =M-x emjupy-login= offers to open the
+tunnel: it asks for the host, shows the command from
+=emjupy-tunnel-command= to change before it runs, and asks for a
+password or passphrase if ssh needs one.  The command's =-f= puts ssh in
+the background once logged in, so the tunnel outlives Emacs; a later
+login on the port uses it.  To close it, end that =ssh= process.
+
+A tunnel's address does not name the machine the files are on.
+emjupy finds it, in order, from:
 
 1. =emjupy-remote-root=, if set: a complete path, used as given.
 2. The address, if it names a host other than =localhost=.

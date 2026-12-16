@@ -22,6 +22,7 @@
 ;;; Code:
 
 (require 'cl-lib)
+(require 'format-spec)
 (require 'json)
 (require 'tramp)
 (require 'transient)
@@ -33,6 +34,7 @@
 (require 'emjupy-commands)
 (require 'emjupy-kernel)
 (require 'emjupy-figures)
+(require 'emjupy-remote)
 (require 'emjupy-eglot)
 (require 'emjupy-mode)
 (require 'emjupy-save)
@@ -46,6 +48,16 @@ Jupyter's own default, and the one a tunnel is usually pointed at."
   :type 'string
   :group 'emjupy-kernels)
 
+(defcustom emjupy-tunnel-command
+  "ssh -f -N -o ExitOnForwardFailure=yes -o ConnectTimeout=15 -L %p:localhost:%p %h"
+  "Command `emjupy-login' offers to run when nothing listens on the port.
+%p is replaced by the port, %h by the host; the command is shown, to be
+changed, before it runs.  It must leave a tunnel running after it
+exits: with -f, ssh goes to the background once logged in, so the
+tunnel outlives Emacs, and a later login on the port uses it."
+  :type 'string
+  :group 'emjupy-remote)
+
 ;;;; Logging in
 
 (defvar emjupy--port-history nil
@@ -54,6 +66,8 @@ Jupyter's own default, and the one a tunnel is usually pointed at."
   "Minibuffer history for notebook names and paths.")
 (defvar emjupy--kernel-history nil
   "Minibuffer history for kernel choices.")
+(defvar emjupy--tunnel-host-history nil
+  "Minibuffer history for the hosts a tunnel went to.")
 
 ;; Tokens have no history: they are secrets.  A history would put them back
 ;; on screen, and into savehist for anyone who saves it, which is what
@@ -142,6 +156,86 @@ silently; only a server with none gets a fresh one."
     (setf (emjupy-server-kernel-id server) id)
     id))
 
+(defconst emjupy--ssh-prompt-regexp
+  "\\(?:[Pp]assword\\|[Pp]assphrase\\|[Vv]erification code\\|OTP\\)[^:\n]*: *\\'"
+  "What ends ssh's output when it asks for a secret.")
+
+(defun emjupy--run-tunnel-command (command)
+  "Run COMMAND, which opens an SSH tunnel and exits, leaving it running.
+Ask for what ssh asks -- a password, a passphrase, a new host key -- in
+the minibuffer, since a daemon has no terminal for it.  Signal a
+`user-error' with what ssh said if COMMAND fails."
+  (let* ((default-directory temporary-file-directory)
+         (buffer (generate-new-buffer " *emjupy ssh*"))
+         (process (make-process
+                   :name "emjupy-ssh" :buffer buffer :noquery t
+                   :connection-type 'pty :sentinel #'ignore
+                   ;; ssh -f forks, and its first process exits before the
+                   ;; second leaves the terminal's session: the hangup then
+                   ;; sent to that session would end the tunnel.
+                   :command (list "sh" "-c" (concat "trap '' HUP; " command))))
+         (read-to 1))
+    (unwind-protect
+        (progn
+          (while (process-live-p process)
+            (accept-process-output process 0.1)
+            (with-current-buffer buffer
+              (let ((said (buffer-substring-no-properties read-to (point-max))))
+                (cond
+                 ((string-match-p emjupy--ssh-prompt-regexp said)
+                  (setq read-to (point-max))
+                  (process-send-string
+                   process
+                   (concat (read-passwd (car (last (split-string said "\n" t))))
+                           "\n")))
+                 ((string-match-p "(yes/no[^)]*)\\? *\\'" said)
+                  (setq read-to (point-max))
+                  (process-send-string
+                   process (if (yes-or-no-p (concat (string-trim said) " "))
+                               "yes\n" "no\n")))))))
+          ;; What it printed last may still be on its way.
+          (while (accept-process-output process 0.1))
+          (unless (zerop (process-exit-status process))
+            (user-error "The tunnel did not open: %s"
+                        (with-current-buffer buffer
+                          (string-trim (buffer-substring-no-properties
+                                        read-to (point-max)))))))
+      (when (process-live-p process) (delete-process process))
+      (kill-buffer buffer))))
+
+(defun emjupy--offer-tunnel (server)
+  "Offer to open an SSH tunnel to SERVER's port, which nothing listens on.
+Return non-nil once the port listens.  SERVER is on this machine, where
+an `ssh -L' tunnel listens for one on another."
+  (let ((port (emjupy-server-port server)))
+    (when (y-or-n-p (format "Nothing listens on port %s.  Open an SSH tunnel to it? "
+                            port))
+      (let* ((default (or (emjupy--ssh-host-for server)
+                          (car emjupy--tunnel-host-history)))
+             (host (read-string (format-prompt "Tunnel to host" default)
+                                nil 'emjupy--tunnel-host-history default))
+             (command (read-string
+                       "Run: "
+                       (format-spec emjupy-tunnel-command
+                                    `((?p . ,port)
+                                      (?h . ,(shell-quote-argument host)))))))
+        (message "[emjupy] Opening the tunnel to %s..." host)
+        (emjupy--run-tunnel-command command)
+        (or (emjupy--server-listening-p server)
+            (user-error "The tunnel to %s opened, but nothing listens on port %s"
+                        host port))))))
+
+(defun emjupy--ensure-listening (server)
+  "Make sure something listens on SERVER's port, or signal a `user-error'.
+Nothing listening, on this machine, a tunnel is offered.  A request to
+such a port fails only once the url library has given up on it, and then
+as a server that answered nothing."
+  (unless (or (emjupy--server-listening-p server)
+              (and (member (emjupy-server-host server) emjupy--local-hostnames)
+                   (emjupy--offer-tunnel server)))
+    (user-error "Nothing listens on %s:%s"
+                (emjupy-server-host server) (emjupy-server-port server))))
+
 (defun emjupy--read-server-url ()
   "Ask for a port or URL, returning `emjupy-default-port' if none is given."
   (let ((answer (read-string
@@ -161,6 +255,8 @@ the token is always asked for, otherwise only if the server needs one.
 URL may be a bare port (\"8888\"), host:port, or an http(s) URL; a bare
 port means localhost, as behind `ssh -L'.  emjupy adopts the kernel
 already running behind it, so a notebook opens into that live REPL.
+If nothing listens on a port here, offer to open the tunnel, with
+`emjupy-tunnel-command'.
 
 One port, one kernel: log in once per tunnel, and several remote
 sessions stay live.  \\[emjupy-connect-kernel-interactive] gives one
@@ -168,6 +264,8 @@ notebook a different kernel."
   (interactive
    (list (emjupy--read-server-url)
          (when current-prefix-arg (emjupy--read-token "Token: "))))
+  (emjupy--ensure-listening
+   (make-emjupy-server :base-url (emjupy--normalize-url url)))
   (let* ((base-url (emjupy--normalize-url url))
          (token (emjupy--resolve-token base-url token))
          (server (emjupy--intern-server base-url token)))

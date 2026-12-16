@@ -104,6 +104,7 @@ that form is a byte-code object and nothing can be read out of it."
     (cl-letf (((symbol-function 'read-string)
                (lambda (_p &optional _i h &rest _) (setq hist h) "8888"))
               ((symbol-function 'emjupy--resolve-token) (lambda (&rest _) ""))
+              ((symbol-function 'emjupy--ensure-listening) #'ignore)
               ((symbol-function 'emjupy--intern-server)
                (lambda (&rest _)
                  (make-emjupy-server :base-url "localhost:8888")))
@@ -149,6 +150,7 @@ Before, the 403 ended the command, so logging in took two goes: the
 first reported the refusal and stopped, the second asked and worked."
   (let ((asked 0) (attempts 0))
     (cl-letf (((symbol-function 'emjupy--normalize-url) (lambda (u) u))
+              ((symbol-function 'emjupy--ensure-listening) #'ignore)
               ((symbol-function 'emjupy--resolve-token) (lambda (&rest _)
                                                           "wrong"))
               ((symbol-function 'emjupy--harvest-xsrf) (lambda (&rest _) nil))
@@ -167,6 +169,75 @@ first reported the refusal and stopped, the second asked and worked."
       (should (= asked 1))
       (should (= attempts 2)))))
 
+;;;; Nothing listening: a tunnel offered
+
+(ert-deftest emjupy-test-login-to-a-port-nothing-listens-on ()
+  "Nothing listening on a port here, a tunnel is offered; declined, the
+login stops at once, saying so, with no request sent.  A request to such
+a port failed only after the url library gave up, as a server that
+answered nothing."
+  (let ((asked nil) (requests 0))
+    (cl-letf (((symbol-function 'emjupy--server-listening-p) #'ignore)
+              ((symbol-function 'y-or-n-p) (lambda (p) (push p asked) nil))
+              ((symbol-function 'emjupy--http-request)
+               (lambda (&rest _) (setq requests (1+ requests)) nil))
+              ((symbol-function 'url-retrieve-synchronously)
+               (lambda (&rest _) (setq requests (1+ requests)) nil)))
+      (should (equal (should-error (emjupy-login "18893" "tok")
+                                   :type 'user-error)
+                     '(user-error "Nothing listens on localhost:18893")))
+      (should (string-match-p "Nothing listens on port 18893" (car asked)))
+      (should (= requests 0))
+      ;; another machine's port: no tunnel to offer
+      (setq asked nil)
+      (should-error (emjupy-login "box.example.org:18893" "tok")
+                    :type 'user-error)
+      (should-not asked))))
+
+(ert-deftest emjupy-test-the-tunnel-offered-runs-as-edited ()
+  "The tunnel offered names the port twice and the host, quoted for the
+shell; the command runs as edited, and the login goes on once the port
+listens."
+  (let ((ran nil) (listening nil)
+        (server (make-emjupy-server :base-url "localhost:18894"))
+        (emjupy-ssh-host nil))
+    (cl-letf (((symbol-function 'emjupy--server-listening-p)
+               (lambda (_) listening))
+              ((symbol-function 'emjupy--ssh-host-forwarding) #'ignore)
+              ((symbol-function 'y-or-n-p) (lambda (_) t))
+              ((symbol-function 'read-string)
+               (lambda (prompt &optional initial &rest _)
+                 (if (string-prefix-p "Run" prompt)
+                     (progn
+                       (should (equal initial
+                                      (concat "ssh -f -N -o ExitOnForwardFailure=yes"
+                                              " -o ConnectTimeout=15"
+                                              " -L 18894:localhost:18894"
+                                              " my\\ box")))
+                       (concat initial " -v"))
+                   "my box")))
+              ((symbol-function 'emjupy--run-tunnel-command)
+               (lambda (command) (setq ran command listening t))))
+      (should (emjupy--offer-tunnel server))
+      (should (string-suffix-p " -v" ran)))))
+
+(ert-deftest emjupy-test-the-tunnel-command-is-answered-and-reported ()
+  "What the command asks for, a password, is read without echo and sent;
+a command that fails says what it printed."
+  (skip-unless (executable-find "sh"))
+  (let ((asked nil))
+    (cl-letf (((symbol-function 'read-passwd)
+               (lambda (p) (push p asked) "s3cret")))
+      (emjupy--run-tunnel-command
+       "printf 'note\\nuser@box'\\''s password: '; read p; test \"$p\" = s3cret")
+      (should (equal asked '("user@box's password: ")))
+      (should (equal (cadr (should-error
+                            (emjupy--run-tunnel-command
+                             "echo 'bind: Address already in use'; exit 255")
+                            :type 'user-error))
+                     "The tunnel did not open: bind: Address already in use")))))
+
+;;;; Performance
 ;;;; Performance
 
 (ert-deftest emjupy-test-empty-answer-means-the-default-port ()
