@@ -191,8 +191,20 @@ A widget's month counts from 0, as in JavaScript."
 (defun emjupy--widget-container-p (s)
   "Return non-nil if S, a widget's state, has the shape of a container."
   (emjupy--widget-has s "children"))
-(defun emjupy--widget-draw-container (_id s)
+(defun emjupy--widget-draw-container (id s)
   "Draw the children of S, under their titles if they have some.
+A row, an HBox, is drawn on one line when each of its children is one.
+ID is the widget's comm id."
+  (let ((row (and (equal (gethash "_model_name" s) "HBoxModel")
+                  (cl-loop for child across (gethash "children" s)
+                           collect (emjupy--widget-lines
+                                    (emjupy--widget-ref child))))))
+    (if (and row (cl-every (lambda (lines) (= (length lines) 1)) row))
+        (list (mapconcat #'car row " "))
+      (emjupy--widget-draw-children id s))))
+
+(defun emjupy--widget-draw-children (_id s)
+  "Draw the children of S one under the other, under their titles.
 ID is the widget's comm id."
   (let ((titles (append (gethash "titles" s) nil)))
     (cl-loop for child across (gethash "children" s)
@@ -245,14 +257,30 @@ ID is the widget's comm id."
   "Return non-nil if S, a widget's state, has the shape of a button."
   (and (emjupy--widget-has s "button_style")
        (not (emjupy--widget-has s "value"))))
+(defconst emjupy--widget-icons
+  '(("arrow-left" . "←") ("arrow-right" . "→") ("arrow-up" . "↑")
+    ("arrow-down" . "↓") ("chevron-left" . "‹") ("chevron-right" . "›")
+    ("angle-left" . "‹") ("angle-right" . "›") ("check" . "✓")
+    ("times" . "✗") ("plus" . "+") ("minus" . "−") ("play" . "▶")
+    ("pause" . "⏸") ("stop" . "■") ("refresh" . "↻") ("undo" . "↶")
+    ("repeat" . "↷") ("save" . "💾") ("search" . "🔍"))
+  "Font Awesome icon names a button may have, and the text shown for each.
+An icon not listed is shown by its name.")
+
+(defun emjupy--widget-button-label (s)
+  "Return the label of S, a button's state: its icon, then its description."
+  (let* ((d (gethash "description" s))
+         (d (and (stringp d) (not (string-empty-p d)) d))
+         (icon (gethash "icon" s))
+         (icon (and (stringp icon) (not (string-empty-p icon))
+                    (or (cdr (assoc icon emjupy--widget-icons)) icon))))
+    (if (or icon d) (string-join (delq nil (list icon d)) " ") "Button")))
+
 (defun emjupy--widget-draw-button (id s)
   "Draw S as a button to click.
 ID is the widget's comm id."
-  (let ((d (gethash "description" s)))
-    (list (emjupy--widget-button
-           (format "[ %s ]" (if (and (stringp d) (not (string-empty-p d))) d
-                              "Button"))
-           id 'click))))
+  (list (emjupy--widget-button
+         (format "[ %s ]" (emjupy--widget-button-label s)) id 'click)))
 
 (defun emjupy--widget-toggle-p (s)
   "Return non-nil if S, a widget's state, has the shape of a toggle."

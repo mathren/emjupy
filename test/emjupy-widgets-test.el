@@ -60,6 +60,43 @@ The order of `emjupy-widget-rules' matters, and this pins it down."
       (ert-info ((format "%s" (gethash "_model_name" (cadr case))))
         (should (eq (car (emjupy--widget-rule (cadr case))) (car case)))))))
 
+(ert-deftest emjupy-test-a-row-of-arrow-buttons-and-a-label ()
+  "Buttons showing only an icon show it, and an HBox is one line:
+arrows to step through figures, and a label saying which."
+  (cl-flet ((state (&rest kv)
+              (let ((h (make-hash-table :test 'equal)))
+                (while kv (puthash (pop kv) (pop kv) h))
+                h)))
+    (let ((emjupy--widget-models (make-hash-table :test 'equal)))
+      (pcase-dolist (`(,id . ,s)
+                     `(("prev" . ,(state "_model_name" "ButtonModel"
+                                         "button_style" "" "description" ""
+                                         "icon" "arrow-left"))
+                       ("next" . ,(state "_model_name" "ButtonModel"
+                                         "button_style" "" "description" "Next"
+                                         "icon" "arrow-right"))
+                       ("label" . ,(state "_model_name" "LabelModel"
+                                          "value" "1/3  m40"))
+                       ("row" . ,(state "_model_name" "HBoxModel" "children"
+                                        ["IPY_MODEL_prev" "IPY_MODEL_next"
+                                         "IPY_MODEL_label"]))
+                       ("out" . ,(state "_model_name" "OutputModel"))
+                       ("col" . ,(state "_model_name" "VBoxModel" "children"
+                                        ["IPY_MODEL_row" "IPY_MODEL_out"]))))
+        (puthash id (cons nil s) emjupy--widget-models))
+      (should (equal (emjupy--widget-view "col")
+                     "[ ← ] [ → Next ] 1/3  m40\n"))
+      ;; each button keeps its own control
+      (let ((line (emjupy--widget-view "col")))
+        (should (equal (get-text-property 0 'emjupy-widget line) "prev"))
+        (should (equal (get-text-property 8 'emjupy-widget line) "next")))
+      ;; a row whose child takes two lines is drawn one under the other
+      (puthash "label" (cons nil (state "_model_name" "VBoxModel" "children"
+                                        ["IPY_MODEL_prev" "IPY_MODEL_next"]))
+               emjupy--widget-models)
+      (should (equal (emjupy--widget-view "row")
+                     "[ ← ]\n[ → Next ]\n[ ← ]\n[ → Next ]\n")))))
+
 (ert-deftest emjupy-test-buffers-go-where-their-paths-say ()
   "Each binary buffer is put into the widget state at its path."
   (let* ((state (json-parse-string "{\"value\": null, \"files\": [{\"content\": null}]}"
