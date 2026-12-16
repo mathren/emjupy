@@ -460,6 +460,32 @@ same way, or the notebook would drift from its cells."
               (emjupy--redraw-notebook)
               (should (equal shown (emjupy-test--drawn))))))))))
 
+(ert-deftest emjupy-test-appended-stream-output-stays-above-the-next-cell ()
+  "While a cell runs, output added to its stream is drawn above the next
+cell's border.  The border hangs on the output box's last newline; text
+added after that newline showed below the next cell's header until the
+run ended."
+  (let* ((out (emjupy-test--stream-named "stdout" "first line\n"))
+         (cells (vector (make-emjupy-cell :id (emjupy--new-cell-id)
+                                          :type 'code :source "run()"
+                                          :outputs (vector out)
+                                          :metadata (make-hash-table))
+                        (make-emjupy-cell :id (emjupy--new-cell-id)
+                                          :type 'code :source "x = 1"
+                                          :outputs []
+                                          :metadata (make-hash-table)))))
+    (emjupy-test--with-notebook cells buf nb
+      (with-current-buffer buf
+        (puthash "text" "first line\nsecond line\n" out)
+        (emjupy--redraw-cell-output (aref cells 0))
+        (let* ((box (emjupy-cell-output-ov (aref cells 0)))
+               (rules (seq-filter
+                       (lambda (o) (eq (overlay-get o 'emjupy-rules-of) box))
+                       (overlays-in (point-min) (point-max)))))
+          (should rules)
+          (dolist (o rules)
+            (should (= (overlay-start o) (1- (overlay-end box))))))))))
+
 (ert-deftest emjupy-test-appending-declines-what-could-change-earlier-lines ()
   "A carriage return, a colour escape, or an unfinished line is drawn whole.
 Each can change how what came before looks; the result is still right."

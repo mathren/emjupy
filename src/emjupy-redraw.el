@@ -93,6 +93,9 @@ extended to cover the text, which is kept out of the undo history."
       (when emjupy-protect-non-cell-regions
         (emjupy--make-read-only start end))
       (emjupy--undo-adjust start start (- end start)))
+    ;; The next box's border hangs on this box's last newline: move it to
+    ;; the new one, or the added lines show below it.
+    (emjupy--reconcile-rules)
     t))
 
 (defun emjupy--append-stream-output (cell)
