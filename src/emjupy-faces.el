@@ -306,10 +306,8 @@ buffer's own background is never touched."
 (defun emjupy-faces-enable ()
   "Follow the theme: re-derive emjupy's colours on enabling or disabling one.
 The theme hooks are global, and adding to them again does nothing."
-  (when (boundp 'enable-theme-functions)
-    (add-hook 'enable-theme-functions #'emjupy--on-theme-change))
-  (when (boundp 'disable-theme-functions)
-    (add-hook 'disable-theme-functions #'emjupy--on-theme-change)))
+  (add-hook 'enable-theme-functions #'emjupy--on-theme-change)
+  (add-hook 'disable-theme-functions #'emjupy--on-theme-change))
 
 (provide 'emjupy-faces)
 
