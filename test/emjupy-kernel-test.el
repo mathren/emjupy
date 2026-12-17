@@ -1623,6 +1623,37 @@ it jumped up, then down."
       (emjupy--mark-output-stale cell)
       (should-not (gethash cell emjupy--clear-before-next-output)))))
 
+(ert-deftest emjupy-test-old-output-dimmed-or-removed-as-asked ()
+  "A cell run again keeps its old output dimmed, with
+`emjupy-dim-stale-output' t; with nil, the old output is removed and
+the cell redrawn at once, nothing left to clear later."
+  (let* ((out (let ((o (make-hash-table :test 'equal)))
+                (puthash "output_type" "stream" o)
+                (puthash "name" "stdout" o)
+                (puthash "text" "old\n" o)
+                o))
+         (cell (make-emjupy-cell :id 1 :type 'code :source "x"
+                                 :outputs (vector out)))
+         (ov (with-temp-buffer (insert "old\n")
+                               (make-overlay (point-min) (point-max))))
+         (redrawn nil))
+    (setf (emjupy-cell-output-ov cell) ov)
+    (unwind-protect
+        (cl-letf (((symbol-function 'emjupy--redraw-cell-output)
+                   (lambda (c) (push c redrawn))))
+          (let ((emjupy-dim-stale-output t))
+            (emjupy--mark-output-stale cell))
+          (should (eq (overlay-get ov 'face) 'emjupy-output-stale))
+          (should (= (length (emjupy-cell-outputs cell)) 1))
+          (should (gethash cell emjupy--clear-before-next-output))
+          (should-not redrawn)
+          (remhash cell emjupy--clear-before-next-output)
+          (let ((emjupy-dim-stale-output nil))
+            (emjupy--mark-output-stale cell))
+          (should (equal (emjupy-cell-outputs cell) []))
+          (should (equal redrawn (list cell)))
+          (should-not (gethash cell emjupy--clear-before-next-output)))
+      (remhash cell emjupy--clear-before-next-output))))
 
 (ert-deftest emjupy-test-a-run-never-heard-of-is-said-to-run-again ()
   "A run kept across a dropped connection that the kernel was never heard

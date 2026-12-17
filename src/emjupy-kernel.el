@@ -379,14 +379,17 @@ would repeat its last command."
 ;;;; Adding output to a cell
 
 (defun emjupy--mark-output-stale (cell)
-  "Keep CELL's output visible, dimmed, until the run's new output arrives.
+  "Keep CELL's output, dimmed, until the run's new output arrives.
 See `emjupy--clear-stale-output', which also clears it when the run
-ends without output."
+ends without output.  With `emjupy-dim-stale-output' nil, remove it now."
   (when (> (length (or (emjupy-cell-outputs cell) [])) 0)
-    (puthash cell 'run emjupy--clear-before-next-output)
-    (let ((out (emjupy-cell-output-ov cell)))
-      (when (overlayp out)
-        (overlay-put out 'face 'emjupy-output-stale)))))
+    (if (not emjupy-dim-stale-output)
+        (progn (setf (emjupy-cell-outputs cell) [])
+               (emjupy--redraw-cell-output cell))
+      (puthash cell 'run emjupy--clear-before-next-output)
+      (let ((out (emjupy-cell-output-ov cell)))
+        (when (overlayp out)
+          (overlay-put out 'face 'emjupy-output-stale))))))
 
 (defun emjupy--clear-stale-output (cell)
   "Clear CELL's outputs if they are waiting to be cleared.
@@ -1460,7 +1463,8 @@ so cells run in a row are synced once rather than once each."
       (run-hook-with-args 'emjupy-before-execute-functions cell)
 
       ;; 2.  Keep the previous output, dimmed, until new output replaces it or
-      ;; the run ends without output, so the cells below do not jump.
+      ;; the run ends without output, so the cells below do not jump; or
+      ;; remove it, as `emjupy-dim-stale-output' says.
       (emjupy--mark-output-stale cell)
 
       ;; 3.  Build the request.

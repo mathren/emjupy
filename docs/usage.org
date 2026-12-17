@@ -230,7 +230,9 @@ where it is on screen, to the pixel.  This holds even when a figure
 appears.  If the cursor is out of view, the window's first line stays
 first.  A cell that runs again keeps its previous output, dimmed (face
 =emjupy-output-stale=).  New output replaces it; if the run produces
-none, =emjupy= clears the old output when the run ends.
+none, =emjupy= clears the old output when the run ends.  With
+=emjupy-dim-stale-output= set to nil, =emjupy= removes the old output as
+the run starts, as Jupyter does.
 
 ** Hiding output
 

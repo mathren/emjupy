@@ -151,6 +151,15 @@ instead of an animation."
   :type 'number
   :group 'emjupy-advanced)
 
+(defcustom emjupy-dim-stale-output t
+  "What happens to a cell's previous output when it runs again.
+Non-nil keeps it, dimmed with the face `emjupy-output-stale', until new
+output replaces it, so the cells below do not move.  nil removes it as
+the run starts, as Jupyter does."
+  :type 'boolean
+  :group 'emjupy-appearance
+  :safe #'booleanp)
+
 (defcustom emjupy-hidden-output-glyph "▼"
   "Glyph marking an output box that is collapsed."
   :type 'string
