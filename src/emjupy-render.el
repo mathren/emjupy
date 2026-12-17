@@ -164,6 +164,16 @@ overlay strings are removed so the rules can be drawn again."
                     (push ov boxes))))
     (sort boxes (lambda (a b) (< (overlay-start a) (overlay-start b))))))
 
+(defun emjupy--rules-display (rules &optional keep-newline)
+  "Return the text shown in place of a box's last newline: RULES below it.
+With KEEP-NEWLINE, end it with a newline too.  Point at that newline
+shows at the end of the line, on a space: a graphical frame draws no
+cursor on a newline in a display string, but on the glyph after it, the
+first of the rules."
+  (let ((text (concat " \n" rules (if keep-newline "\n" ""))))
+    (put-text-property 0 1 'cursor t text)
+    text))
+
 (defun emjupy--hang-rules (box anchor rules &optional keep-newline)
   "Draw RULES, the borders after BOX, in place of the newline at ANCHOR.
 ANCHOR is BOX's last newline.  With KEEP-NEWLINE, end the drawn text
@@ -171,11 +181,8 @@ with a newline too, for where no separator follows: after the last box,
 or before an output.  Drawing the borders in place of the newline lets
 the cursor at the end of the code appear there, rather than after the
 borders.  The overlay is one of BOX's companions, deleted with it."
-  (let ((o (make-overlay anchor (1+ anchor) nil t nil))
-        (text (concat "\n" rules (if keep-newline "\n" ""))))
-    ;; point there shows at the end of the text, before the rule
-    (put-text-property 0 1 'cursor t text)
-    (overlay-put o 'display text)
+  (let ((o (make-overlay anchor (1+ anchor) nil t nil)))
+    (overlay-put o 'display (emjupy--rules-display rules keep-newline))
     (overlay-put o 'emjupy-overlay 'rules)
     (overlay-put o 'emjupy-rules-of box)
     (push o (overlay-get box 'emjupy-companions))
@@ -426,11 +433,12 @@ the rules are not built yet."
                                              (and r (not (string-empty-p r))))
                                            (list footer rule))
                                "\n"))
-             (text (concat "\n" rules))
              (property (if (overlay-get carrier 'display)
                            'display
-                         'before-string)))
-        (put-text-property 0 1 'cursor t text)
+                         'before-string))
+             (text (if (eq property 'display)
+                       (emjupy--rules-display rules)
+                     (propertize (concat "\n" rules) 'cursor t))))
         (overlay-put ov 'emjupy-header rule)
         (overlay-put carrier property text)
         t))))

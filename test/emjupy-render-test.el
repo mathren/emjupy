@@ -706,9 +706,10 @@ of an output's text, stay places to be."
         (should-not (get-pos-property (1+ pad) 'cursor-intangible))))))
 
 (ert-deftest emjupy-test-the-end-of-a-cell-shows-at-the-end-of-its-code ()
-  "Rules after a cell's last line are drawn in place of its newline, the
-first newline of theirs taking point: point at the end of the code shows
-there, not after the rules.  Drawn before the newline, it showed on the
+  "Rules after a cell's last line are drawn in place of its newline, a
+space before them taking point: point at the end of the code shows
+there, not after the rules.  On the newline itself, a graphical frame
+drew the cursor at the start of the rule below.  Drawn before the newline, it showed on the
 rule -- after the last cell, and before every output.  Where no separator
 follows, the string ends with the newline it replaces: the lines below
 stay where they were."
@@ -733,7 +734,9 @@ stay where they were."
             (should rules)
             (should-not (overlay-get rules 'before-string))
             (let ((text (overlay-get rules 'display)))
-              (should (string-prefix-p "\n" text))
+              ;; on a space: a graphical frame draws no cursor on the newline,
+              ;; but on the rule after it
+              (should (string-prefix-p " \n" text))
               (should (get-text-property 0 'cursor text))
               (should (string-suffix-p "\n" text)))))))))
 

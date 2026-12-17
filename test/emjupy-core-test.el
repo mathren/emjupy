@@ -623,7 +623,7 @@ is, ending the rules' last screen line."
           ;; it
           (should (cl-some (lambda (o)
                              (let ((d (overlay-get o 'display)))
-                               (and (stringp d) (string-prefix-p "\n" d)
+                               (and (stringp d) (string-prefix-p " \n" d)
                                     (string-match-p "In:" d))))
                            (overlays-at anchor)))
           ;; the separator: there, neither hidden nor drawn over
