@@ -138,7 +138,7 @@ notebook.  =C-c C-c= runs the cell in the notebook, but commits an edit.
 * Server dashboard
 
 Its keys are in [[file:usage.org::*Server dashboard][Using a notebook]]:
-open, go up, refresh, shut a kernel down, create, hand to Dired.
+open, go up, refresh, shut a kernel down, create, hand to =dired=.
 
 * Unbound commands (=M-x= only)
 
@@ -158,9 +158,9 @@ open, go up, refresh, shut a kernel down, create, hand to Dired.
 | =emjupy-refresh-appearance=   | Re-derive page colours from the theme and redraw |
 
 
-Completion (=M-TAB=) and eldoc need no =emjupy= binding: they are wired into
-the standard hooks and reach the language server through the shadow buffer
-automatically.
+Completion (=M-TAB=) and =eldoc= need no =emjupy= binding: =emjupy= adds
+them to the standard hooks, and they reach the language server through
+the shadow buffer.
 
 * On a widget
 

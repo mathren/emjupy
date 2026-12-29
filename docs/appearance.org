@@ -29,9 +29,9 @@ window or browser (see [[file:usage.org::*Interactive output][Interactive output
 
 * Cell appearance
 
-Cells are marked out by their rules alone, on the buffer's normal
-background.  Cell outputs gets a faint =emjupy-output-color= background
-overlay, removed when the output is cleared.
+Rules alone mark out the cells, on the buffer's normal background.  Cell
+output gets a faint =emjupy-output-color= background overlay, removed
+with the output.
 
 The default, ='auto=, blends the background toward the foreground by
 =emjupy-output-blend= (8%), darker/lighter on a light/dark theme.
@@ -48,10 +48,10 @@ and redraws.  The faces are =emjupy-output= (the band) and
 
 * Inline images need a graphical Emacs
 
-Images are drawn only where Emacs can display them: =display-graphic-p=
+=emjupy= draws images only where Emacs can display them: =display-graphic-p=
 *and* =image-type-available-p=.  On a terminal frame, or in a build
 without images (=emacs-nox=), =create-image= *signals* an error.  In a
-WebSocket callback, that would leave the box blank.  So emjupy shows the
+WebSocket callback, that would leave the box blank.  So =emjupy= shows the
 output's =text/plain= instead, with a note that says why.
 
 Supported inline types: =image/png=, =image/jpeg=, =image/gif= and
@@ -61,8 +61,8 @@ Supported inline types: =image/png=, =image/jpeg=, =image/gif= and
 
 A cell that ends with a figure can receive it twice: as the
 =execute_result= repr, and as the inline backend's =display_data=.
-emjupy draws such a repeat once.  A repeat means the same bytes: two
-sizes are two pictures.  emjupy does this at *render* time only: the
+=emjupy= draws such a repeat once.  A repeat means the same bytes: two
+sizes are two pictures.  =emjupy= does this at *render* time only: the
 cell's outputs and the saved =.ipynb= keep what the kernel sent.
 =emjupy-deduplicate-image-outputs= =nil= draws both.
 
@@ -83,7 +83,7 @@ heights, recommended for notebooks with figures:
   :config (ultra-scroll-mode 1))
 #+end_src
 
-Since these are global, emjupy does not enables either by default.
+=emjupy= enables neither by default, as both are global.
 
 * Cell outlines
 
@@ -91,8 +91,9 @@ Since these are global, emjupy does not enables either by default.
 window rather than a fixed 80 columns.  An integer fixes the width.
 =emjupy-box-min-width= (60) is the floor when fitting.  Rules follow the
 window through splits, dragged mode lines and full screen, so they do
-not wrap unless the window is narrower than the floor.  Only overlay
-strings are rebuilt, so point, markers and undo are untouched.  When the
+not wrap unless the window is narrower than the floor.  =emjupy=
+rebuilds only overlay strings, so point, markers and undo stay
+untouched.  When the
 buffer shows in two windows, the *narrower* one wins, because a rule
 sized for the wide window would wrap in the narrow one.
 
@@ -107,15 +108,15 @@ output background is aligned to.
 
 An outline is an overlay property, drawn even when the overlay is empty,
 so one whose cell is gone shows as a border with no cell.  A full redraw
-deletes emjupy overlays no live cell owns: =M-x emjupy-re-render= clears
+deletes =emjupy= overlays no live cell owns: =M-x emjupy-re-render= clears
 them.
 
 * Line numbers
 
 With =display-line-numbers-mode=, numbers fall on the lines you write
-and on output, not on the outlines.  Each rule is drawn as a
-continuation of the line above it, and the empty line between cells is
-hidden.  The numbers are the buffer's own, so they skip one value at the
+and on output, not on the outlines.  =emjupy= draws each rule as a
+continuation of the line above it, and hides the empty line between
+cells.  The numbers are the buffer's own, so they skip one value at the
 end of each cell.  The rules narrow to make room for the number column.
 There are two exceptions.  The first cell's header has no line above it,
 and takes line 1's number.  The last cell's footer is on a numbered line
@@ -137,21 +138,22 @@ and the others are displayed, as in LaTeX.  The image is an overlay.
 The cell holds and saves the LaTeX as written, and hovering shows the
 source.
 
-org renders it, with Emacs, so only LaTeX is needed:
+=org= renders it, with Emacs, so only LaTeX is needed:
 
 #+begin_src bash
 sudo apt install texlive-latex-base dvipng
 #+end_src
 
-emjupy uses =math-preview= if that is what is installed.  It works well,
+=emjupy= uses =math-preview= if that is what is installed.  It works well,
 but it needs nodejs and npm, so it is not the default.
 =emjupy-latex-backend= chooses explicitly.
 
-Formulae are drawn in the theme's foreground on a transparent background;
-=emjupy-latex-foreground= overrides the colour, =emjupy-latex-scale= the
-size.  Images are cached by content /and colour/: redrawing does not
+=emjupy= draws formulae in the theme's foreground on a transparent
+background; =emjupy-latex-foreground= overrides the colour,
+=emjupy-latex-scale= the size.  It caches the images by content /and
+colour/: redrawing does not
 re-run LaTeX, and a theme switch regenerates them.  =emjupy= uses a
-minimal preamble (amsmath and amssymb), not org's full package list,
+minimal preamble (amsmath and amssymb), not =org='s full package list,
 which a small TeX install lacks; it adds what Jupyter's MathJax knows
 and LaTeX does not: =\bm= where the =bm= package is installed, =\lt=,
 =\gt= and =\href=.  A formula LaTeX cannot render stays as source, and
@@ -160,7 +162,7 @@ control sequence= for a macro defined only in MathJax.
 
 ** Editing a rendered formula
 
-LaTeX is rendered as an image over its source.  The source stays in the
+=emjupy= draws LaTeX as an image over its source.  The source stays in the
 buffer, hidden but editable.  =DEL= at the end of a rendered fragment
 removes the image, point after the source's last character; a second
 =DEL= deletes as usual.  =M-x emjupy-toggle-latex-preview= renders it

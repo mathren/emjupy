@@ -12,9 +12,9 @@ make package                 # generates emjupy-i.j.k.tar
 then =M-x package-install-file RET emjupy-i.j.k.tar
 RET=, =i.j.k= being the version.
 
-emjupy needs Emacs 30.1 or later, and =websocket= 1.15 or later.  When
-it is installed as a package, the commands you start from are
-autoloaded, so no =require= is needed.  They are =emjupy-login=,
+=emjupy= needs Emacs 30.1 or later, and =websocket= 1.15 or later.
+Installed as a package, it autoloads the commands you start from, so you
+need no =require=.  They are =emjupy-login=,
 =emjupy-open-notebook= and =emjupy-server-dashboard=.
 
 * Which Emacs to develop against
@@ -44,7 +44,7 @@ No file calls or names anything defined in a file below it in the table.
 A keymap is the exception: it names its commands wherever they are
 defined, with a plain quote.  A binding is resolved when the key is
 pressed, and a keymap reads best whole.  There are no =declare-function=
-forms for emjupy's own functions.  Each file requires the files whose
+forms for =emjupy='s own functions.  Each file requires the files whose
 functions it uses, and only those.  Each file loads on its own:
 =(require 'emjupy-lsp)= works in a fresh Emacs.  That is what makes the
 rule checkable.
@@ -69,8 +69,8 @@ A lower layer tells a higher one something happened by running a hook:
 - =emjupy-widget-view-functions=: the drawing layer asks for a widget's
   controls; the widgets layer answers.
 
-They are wired when a notebook buffer starts -- =emjupy-mode= turns each
-layer on -- not when a file loads.  Only hooks run upward; nothing is
+=emjupy-mode= wires them when a notebook buffer starts, turning each
+layer on, not when a file loads.  Only hooks run upward; nothing is
 set to one function for a layer below to call.  The rest follows from
 where things are put:
 
@@ -129,7 +129,7 @@ Every file starts with the same header.  A Lisp file:
 #+end_src
 
 
-The licence is given by its SPDX identifier alone.  Python, shell and the
+Each file gives its licence by its SPDX identifier alone.  Python, shell and the
 Makefile carry the copyright and SPDX lines as comments, after any =#!=.
 
 The code follows the Elisp manual's
@@ -139,7 +139,7 @@ and Conventions]] and the
 guide]].  That means: requires and compiler declarations at the top,
 Emacs's own indentation, =#'= for a function that is passed, =when= and
 =unless= for a single branch, a docstring for every variable with a
-value, no commented-out code, and lines of 80 columns.  emjupy adds its
+value, no commented-out code, and lines of 80 columns.  =emjupy= adds its
 own rules:
 
 - Loading a file only defines things.  Hooks go in a layer's =-enable=
@@ -148,10 +148,10 @@ own rules:
   It is declared at the top, with a comment that says why.
 - A keymap is a =defvar= whose value builds it whole, never a
   =define-key= at top level.
-- =;;;###autoload= only on commands that make sense before emjupy is
+- =;;;###autoload= only on commands that make sense before =emjupy= is
   loaded: logging in, listing, opening, creating, the menu.
 - A question takes =y-or-n-p=.
-- No advice on another package's functions, but on Eglot's commands:
+- No advice on another package's functions, but on =eglot='s commands:
   =emjupy-eglot.el= says why.
 - Every file in sections: user options first, under =;;;; Options=, then
   a =;;;;= heading per part.  Messages start =[emjupy]=.
@@ -213,8 +213,8 @@ Each check runs once per event:
 | by hand                             | =set-version.yml=, or any of the above from the Actions tab                                                    |
 
 Everything that needs only Emacs is one job, =check=.  On =main= the
-tests run once, in =coverage.yml=.  The timing tests are skipped there,
-and run on pull requests.  The release is one job.  It publishes nothing
+tests run once, in =coverage.yml=, which skips the timing tests; pull
+requests run them.  The release is one job.  It publishes nothing
 (release, tarball, site) until all of it passes.  It tests what it
 ships, because the version commit is often pushed with =[skip ci]=.
 
@@ -288,7 +288,7 @@ make coverage               # prints a per-file table; lcov in coverage/
 #+end_src
 
 With the integration variables set it covers the server-facing code
-too, as CI runs it.  Tests tagged =:timing= are left out: instrumented,
+too, as CI runs it.  It leaves out tests tagged =:timing=: instrumented,
 time means nothing.
 
 Build the docs and run CI's link check, which requires every linked page
@@ -299,8 +299,7 @@ make docs                   # then open html-content/index.html
 python3 tools/check-links.py
 #+end_src
 
-The Org sources are checked too, by the test suite, without building the
-site.  =emjupy-test-every-link-in-the-docs-leads-somewhere= follows
+The test suite checks the Org sources too, without building the site.  =emjupy-test-every-link-in-the-docs-leads-somewhere= follows
 every internal link to its file, and to the heading it names.
 
 Link to a section by its title: =[[*Title]]= within a page,
@@ -321,7 +320,7 @@ make recipe-check
 
 ** Compiling one file by hand
 
-=M-x byte-compile-file= compiles against =load-path=.  If emjupy is also
+=M-x byte-compile-file= compiles against =load-path=.  If =emjupy= is also
 installed from an archive, =(require 'emjupy-core)= finds the installed
 copy, and a module added since then is not found.  "Cannot open load
 file: emjupy-remote" means that, not a fault in the file.
@@ -426,8 +425,8 @@ the drop while it still fails.
 
 *** Expected failures
 
-A test of a known, unfixed fault is marked =:expected-result :failed=,
-with the reason in its docstring.  The suite stays green and the fault
+Mark a test of a known, unfixed fault =:expected-result :failed=, with
+the reason in its docstring.  The suite stays green and the fault
 stays visible.  A fix then shows as an unexpected pass, which is the cue
 to remove the mark.
 
@@ -435,7 +434,7 @@ to remove the mark.
 
 =tools/make-notebook-corpus.py= writes =test_notebooks/test-corpus/=
 with =nbformat=, so each notebook is valid by Jupyter's own definition.
-=tools/check-roundtrip.py= compares a notebook with emjupy's save of it
+=tools/check-roundtrip.py= compares a notebook with =emjupy='s save of it
 (cells, sources, outputs, metadata, attachments), and validates the
 save.  Without =nbformat=, the round-trip test checks only that saving
 twice changes nothing.  Add a new shape to the generator, not by hand.
@@ -443,15 +442,15 @@ The generator gives each cell the same id on every run, so the corpus
 changes only when the generator does.  CI fails if the committed corpus
 differs from what the generator writes.
 
-The notebooks next to it are for trying emjupy, and are kept without
-outputs; CI checks that with =nbstripout --verify=.
+The notebooks next to it are for trying =emjupy=, and have no outputs;
+CI checks that with =nbstripout --verify=.
 =nbstripout --install= makes git strip them as they are committed.
 =.gitattributes= names those notebooks, and not the corpus, whose
 outputs are what it tests.
 
 *** Network faults
 
-=tools/faultproxy.py= sits between emjupy and the server.  On command it
+=tools/faultproxy.py= sits between =emjupy= and the server.  On command it
 drops connections, stalls, delays, or splits what it forwards.  The
 =emjupy-int-fault-*= tests start it in front of the test server, so they
 need =python3=.  By hand:
@@ -501,7 +500,7 @@ Three tests guard against regressions, not speed:
 - redrawing output does not either: only the cell concerned is redrawn;
 - nothing on a path run after a command touches a remote file.
 
-The last matters most: TRAMP blocks Emacs for a round trip, paid on every
+The last matters most: =tramp= blocks Emacs for a round trip, paid on every
 keystroke if on the per-command path.  The test asserts no such calls,
 not a duration, which would depend on a network.  The costs kept small
 are measured in [[file:language-server.org][Language server
@@ -526,7 +525,7 @@ support]].
 ** The package's own description
 
 =C-h P emjupy= shows the =;;; Commentary:= of =src/emjupy.el=: what
-emjupy is, what it needs, and how to start.  It is written for someone
+=emjupy= is, what it needs, and how to start.  It is written for someone
 who has just installed it.  package.el would otherwise show a README, a
 web page of badges and links.  So the tarball from =make package= has no
 README, like MELPA's.  A =package-vc= install is the whole checkout, and

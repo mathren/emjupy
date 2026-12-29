@@ -93,8 +93,8 @@ falls into place around them.
    output in place, builds the request with =emjupy--make-execute-request=
    (kernel) and sends it with =emjupy--ws-send= (kernel).
 2. Everything a kernel sends arrives at =emjupy--handle-ws-message=
-   (kernel).  Outputs are built by =emjupy--stream-output=,
-   =emjupy--rich-output= and =emjupy--error-output= (kernel), then
+   (kernel).  =emjupy--stream-output=, =emjupy--rich-output= and
+   =emjupy--error-output= (kernel) build the outputs, then
    =emjupy--append-output-to-cell= (kernel) merges stream text with
    =emjupy--merge-stream-output= and asks for a redraw with
    =emjupy--schedule-redraw= (kernel).  A request is done only when its
@@ -116,9 +116,9 @@ falls into place around them.
    =emjupy--redraw-cells-in-place= (redraw), inside
    =emjupy--atomic-redraw= (redraw).  A redraw finishes, or the notebook
    is redrawn from its cells at once.
-3. Positions in the undo history after the change are shifted by
-   =emjupy--undo-adjust= (undo), which knows every entry shape
-   =buffer-undo-list= can hold.
+3. =emjupy--undo-adjust= (undo) shifts the positions in the undo history
+   after the change; it knows every entry shape =buffer-undo-list= can
+   hold.
 
 ** Saving
 1. =emjupy-save-notebook= (save) calls =emjupy--save-to-server= (save),
@@ -131,17 +131,17 @@ falls into place around them.
    without waiting, with =emjupy--autosave-async= (save).
 
 ** Language support
-1. =emjupy-start-language-support= (eglot) gets the shadow buffer from
-   =emjupy--ensure-shadow-buffer= (eglot).  The shadow buffer holds all
+1. =emjupy-start-language-support= (=eglot=) gets the shadow buffer from
+   =emjupy--ensure-shadow-buffer= (=eglot=).  The shadow buffer holds all
    code cells as one Python file; =emjupy--build-shadow-content= (lsp)
-   makes its text.  =emjupy--eglot-connect= (lsp) attaches Eglot over
+   makes its text.  =emjupy--eglot-connect= (lsp) attaches =eglot= over
    the Jupyter server's WebSocket.  When the Jupyter server has no
-   =jupyter-lsp=, Eglot attaches to a local server instead.
+   =jupyter-lsp=, =eglot= attaches to a local server instead.
 2. In the notebook, completion goes through
-   =emjupy--cell-completion-at-point= and eldoc through
-   =emjupy--cell-eldoc-function= (both in eglot).  Both use
-   =emjupy--cell-shadow-delegate= (eglot), which maps the position into
-   the shadow buffer.  =emjupy--xref-remap= (eglot) maps definitions
+   =emjupy--cell-completion-at-point= and =eldoc= through
+   =emjupy--cell-eldoc-function= (both in =eglot=).  Both use
+   =emjupy--cell-shadow-delegate= (=eglot=), which maps the position into
+   the shadow buffer.  =emjupy--xref-remap= (=eglot=) maps definitions
    found there back to cells.
 
 ** A dropped connection
@@ -150,9 +150,9 @@ starts =emjupy--try-reconnect= (kernel).  On reconnecting,
 =emjupy--adopt-kept-runs= (kernel) hands the cells to the new
 connection, and the server replays what they missed.
 
-** A notebook opened through TRAMP
-=emjupy-open-this-notebook= (tramp-open) on a TRAMP file takes the route
-from TRAMP with =emjupy--ssh-route= (tramp-open).  It finds or starts a
+** A notebook opened through =tramp=
+=emjupy-open-this-notebook= (tramp-open) on a =tramp= file takes the route
+from =tramp= with =emjupy--ssh-route= (tramp-open).  It finds or starts a
 Jupyter server there, opens a tunnel with =emjupy--open-tunnel=
 (tramp-open), and opens the notebook on it.  =emjupy--remote-root-for=
 (remote) decides how a server's files are reached in general.
@@ -162,12 +162,12 @@ Jupyter server there, opens a tunnel with =emjupy--open-tunnel=
 Most functions are short.  A few carry the complexity, and a change near
 them deserves the slowest reading:
 
-- =emjupy--ensure-shadow-buffer= (eglot) decides where the shadow file
+- =emjupy--ensure-shadow-buffer= (=eglot=) decides where the shadow file
   lives, when it is rebuilt, and when to stop trying.  It covers local
   and remote files, with a back-off so that an unreachable host cannot
   hang Emacs.  The steps that build the file and the buffer, from
   =emjupy--retire-moved-shadow= on, are in =emjupy-shadow.el=.
-  Attaching Eglot, =emjupy--attach-plain-eglot=, is in
+  Attaching =eglot=, =emjupy--attach-plain-eglot=, is in
   =emjupy-eglot.el=.
 - =emjupy--handle-ws-message= (kernel): every message type the kernel
   sends, and which cell it belongs to.
@@ -215,10 +215,10 @@ for:
   =emjupy--as-one-undo-step=.  A redraw in place records nothing; a full
   rebuild records the one step that puts the cells back.
 - *Remote.*  Nothing on the path of every keystroke waits on the network
-  or calls TRAMP.  That path is completion, eldoc and redrawing.
+  or calls =tramp=.  That path is completion, =eldoc= and redrawing.
 - *Style.*  Options under =;;;; Options=; messages start =[emjupy]=;
   =;;;###autoload= only on entry points; lines of 80 columns; comments
   give the reason.
 - *Tests and docs.*  A change of behaviour comes with a changed or added
   test: a unit test and, if it touches a server, a live one.
-  =make check= passes.  What a user sees is described in the user pages.
+  =make check= passes.  The user pages describe what a user sees.

@@ -27,7 +27,7 @@ a small notebook, =test_notebooks/test.ipynb=, with a module next to it,
 so there is something real to run.  To test with your own notebooks,
 jump to step 4.
 
-1. *Get emjupy.*
+1. *Get =emjupy=.*
    #+begin_src bash
      git clone https://github.com/mathren/emjupy
      cd emjupy
@@ -62,7 +62,7 @@ jump to step 4.
    #+begin_src bash
      emacs -Q -l src/quicktry.el
    #+end_src
-   =-Q= leaves your configuration out; =quicktry.el= puts emjupy on the
+   =-Q= leaves your configuration out; =quicktry.el= puts =emjupy= on the
    load path and installs =websocket.el= into a temporary package
    directory, touching nothing in your setup.
 
@@ -109,7 +109,7 @@ Clone this repo, and add its =src/= directory to =load-path= in your
   (require 'emjupy)
 #+END_SRC
 
-=websocket.el= must be installed too, from GNU ELPA or MELPA.
+Install =websocket= too, from GNU ELPA or MELPA.
 
 Or with =use-package= (without =:rev :newest=, the latest release rather
 than the latest commit):
@@ -123,8 +123,8 @@ than the latest commit):
     (setq emjupy-render-latex t))
 #+END_SRC
 
-=:lisp-dir "src"= is needed: without it the package installs but
-=emjupy= cannot be loaded.
+Keep =:lisp-dir "src"=: without it, the package installs, but Emacs
+cannot load =emjupy=.
 
 Or with whichever package manager you already use -- each installs
 =websocket.el= too:
@@ -144,7 +144,7 @@ Or with whichever package manager you already use -- each installs
             :files ("src/*.el" "src/*.py" (:exclude "src/quicktry.el"))))
 #+END_SRC
 
-The sources are in =src/=, so each tool is told where: =:lisp-dir= for
+The sources are in =src/=, so each recipe says where: =:lisp-dir= for
 package-vc, =:files= for elpaca and straight.  The =:files= entries also
 install the figure window, =emjupy-figure-window.py=, and leave out
 =quicktry.el=, a development tool.
@@ -161,7 +161,7 @@ file and =M-x emjupy-open-this-notebook=, or log in to a server with
 =M-x emjupy-login=.
 
 The kernel's Python environment, on this machine or on one reached
-through TRAMP, needs:
+through =tramp=, needs:
 
 #+BEGIN_SRC sh
   pip install jupyter-server ipykernel jupyter-lsp python-lsp-server
@@ -170,7 +170,7 @@ through TRAMP, needs:
 The last two give completion and documentation from the language server
 beside the kernel, which sees the environment's packages.  Without them,
 a language server on this machine answers, and the mode line says
-=LSP: this machine=.  emjupy asks for the environment the first time in
+=LSP: this machine=.  =emjupy= asks for the environment the first time in
 a folder, and remembers it.
 
 =M-x customize-group RET emjupy= shows the options a user meets; the

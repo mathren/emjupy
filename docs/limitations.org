@@ -4,7 +4,7 @@
 
 * Multiple cursors
 
-=multiple-cursors.el= works in a notebook, except that a command
+=multiple-cursors= works in a notebook, except that a command
 redrawing the whole notebook moves its fake cursors to the start of the
 buffer, where the next edit lands.  Measured with cursors on three lines
 of one cell:
@@ -12,35 +12,34 @@ of one cell:
 | While the cursors are active             | Result                        |
 |------------------------------------------+-------------------------------|
 | output arrives in another cell           | edits land at every cursor    |
-| another cell is run, clearing its output | edits land at every cursor    |
+| another cell is run                      | edits land at every cursor    |
 | a cell is inserted                       | edits land at every cursor    |
 | a cell's type is changed (=C-c C-t=)       | cursors collapse to the start |
 | =M-x emjupy-re-render=                     | cursors collapse to the start |
 
 Undoing a structural change redraws the whole notebook too.  To edit
 across cells, =C-c '= opens every code cell in one Python buffer, where
-multiple cursors and every other tool work.  =C-c C-c= there writes the
-changes back.
+multiple cursors and every other tool work.
 
 * A kernel that dies mid-cell leaves the cell running
 
 When a kernel dies while a cell runs (out of memory, or the code exits),
-the server restarts it and tells the notebook's connection nothing.  The
-cell goes on showing as running.  =C-c C-x C-c= reconnects to the new
-kernel and ends the run.  The dead kernel's variables are gone.  By
-contrast, emjupy notices a dropped connection: it keeps the running
-cells, and they get what they printed once the connection is back.  It
-also notices a kernel that is shut down or culled while its connection
-stays open, after =emjupy-kernel-check-interval= seconds (30) without a
-message.
+the server restarts it and sends the status =restarting= on the
+notebook's connection.  =emjupy= does not act on that status yet, so the
+cell goes on showing as running; [[file:troubleshooting.org][Troubleshooting]]
+says what to do.  =emjupy= does notice a dropped connection, and a
+kernel shut down or culled while its connection stays open (see
+[[file:remote.org][Working with a remote server]]).
 
 * Language features need the language server beside the kernel
 
-For a kernel elsewhere, completion of and =M-.= into your own code need
-=jupyter-lsp= and a language server where the kernel runs.  See
+Without =jupyter-lsp= and a language server where the kernel runs,
+=emjupy= falls back to a language server on this machine.  It completes
+the notebook's own code, but describes this machine's packages, not the
+kernel's, and =M-.= cannot open files on the kernel's machine.  See
 [[file:language-server.org][Language server support]].
 
-* Rich output: what is drawn in the buffer
+* Rich output: what the buffer shows
 
 The buffer shows plain text, images (PNG, JPEG, GIF, SVG) and widget
 controls.  A figure that draws itself in JavaScript opens in a window of
@@ -48,7 +47,8 @@ its own (see [[file:usage.org][Interactive output]]).  Anything else
 shows its plain-text fallback, which every Jupyter output carries:
 
 - HTML without a script -- a pandas =DataFrame= appears as its text table;
-- Markdown and LaTeX sent through =IPython.display= appear as source.
+- Markdown and LaTeX sent through =IPython.display= appear as their
+  stand-in, such as =<IPython.core.display.Markdown object>=.
 
 Images need a graphical Emacs; in a terminal they show as text too.
 
@@ -57,8 +57,7 @@ Images need a graphical Emacs; in a terminal they show as text too.
 A widget drawn by its own JavaScript, such as plotly's =FigureWidget= or
 a map, opens in a page in the figure window (see
 [[file:usage.org][Interactive output]]).  Two things do not reach that
-page.  What an =Output= widget inside it captures is drawn in the
-notebook instead.  Offline, the widget manager is missing, unless
+page.  The notebook draws what an =Output= widget inside it captures.  Offline, the widget manager is missing, unless
 =emjupy-widget-scripts= names local copies.
 
 * Figures open in a window of their own, not inside Emacs
@@ -73,16 +72,18 @@ for a build known to work.
 * Python only
 
 Execution speaks the Jupyter protocol, whatever the kernel, so R or
-Julia may well run.  Nothing else is set up for them, and they are
-untried.  Cells borrow =python-mode='s syntax and comment settings;
+Julia may well run.  Nothing else supports them, and nobody has tried
+them.  Cells borrow =python-mode='s syntax and comment settings;
 =emjupy-language-mode= changes that.  The language server reads a =.py=
-shadow document, and its settings are written for =python-lsp-server=.
+shadow document, and its settings suit =python-lsp-server=.
 
-* SSH logins with a password for notebooks opened through TRAMP
+* SSH logins with a password for notebooks opened through =tramp=
 
-=emjupy-open-this-notebook= on a notebook reached through TRAMP runs ssh
-itself for the tunnel, with no terminal for a password.  So it needs a
-login without a prompt: a key, held in an agent if it has a passphrase.
-A login that asks for a password fails, and emjupy says why and what to
-do.  Handling a password, or reusing TRAMP's connection, is not done
-yet.
+=emjupy-open-this-notebook= on a notebook reached through =tramp= runs
+ssh itself for the tunnel, with no terminal for a password.  So it needs
+a login without a prompt: a key, held in an agent if it has a
+passphrase.  A login that asks for a password fails, and =emjupy= says
+why and what to do.  It cannot yet answer a password, or reuse
+=tramp='s connection.  =M-x emjupy-login= on a port with nothing
+listening offers a tunnel that does ask for a password (see
+[[file:remote.org][Working with a remote server]]).
