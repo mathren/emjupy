@@ -156,7 +156,7 @@ Pending on MELPA.
 
 ** The least to set up
 
-Nothing, in Emacs: the defaults are meant to be kept.  Open a notebook
+Nothing, in Emacs: the defaults need no change.  Open a notebook
 file and =M-x emjupy-open-this-notebook=, or log in to a server with
 =M-x emjupy-login=.
 

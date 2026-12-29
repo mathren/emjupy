@@ -137,8 +137,8 @@ the order sent, and skips a raw cell.
 ** A cell asking for input
 
 A cell that calls =input()=, =getpass=, =pdb= or =breakpoint()= asks in
-the minibuffer.  The prompt names the notebook.  A password is neither
-shown nor kept.  Other answers are kept for =M-p=, which recalls the
+the minibuffer.  The prompt names the notebook.  =emjupy= neither shows
+nor keeps a password.  It keeps other answers for =M-p=, which recalls the
 last pdb command, for example.  =C-g= at the prompt interrupts the
 kernel, and the cell stops with a =KeyboardInterrupt=.
 
@@ -151,9 +151,9 @@ A cell's working directory is the notebook's folder, as in Jupyter:
 
 ** Editing while a cell runs
 You can edit anywhere while a cell runs.  =emjupy= draws output only
-into its own cell's box.  Text typed meanwhile, and point, stay as they are.  The
-running marker changes only overlay strings, never buffer text, so
-typing and undo are undisturbed.
+into its own cell's box.  Text typed meanwhile, and point, stay as they
+are.  The running marker changes only overlay strings, never buffer
+text, so typing and undo are undisturbed.
 
 If the display looks wrong, =C-c C-x C-l= (=emjupy-re-render=) rebuilds
 it from the cells.  It keeps pending edits, and does not touch the
@@ -209,7 +209,7 @@ deleting, so =C-y= still has the text.
 
 =emjupy= highlights markdown cells without any external package: headings,
 emphasis, inline code and fences, links, list markers and blockquotes.
-=emjupy= uses =markdown-mode= or =markdown-ts-mode= when one is installed.
+=emjupy= uses =markdown-mode= or =markdown-ts-mode= if you installed one.
 Both are MELPA packages that =emjupy= does not depend on.
 
 * Output
@@ -225,7 +225,7 @@ extends the previous stream output, as in Jupyter: a thousand printed
 lines are one output.
 
 Output that appears does not move what you are looking at.  When output
-above the cursor is drawn, grows or is cleared, the cursor's line stays
+above the cursor appears, grows or goes away, the cursor's line stays
 where it is on screen, to the pixel.  This holds even when a figure
 appears.  If the cursor is out of view, the window's first line stays
 first.  A cell that runs again keeps its previous output, dimmed (face
@@ -237,13 +237,13 @@ the run starts, as Jupyter does.
 ** Hiding output
 
 =C-c C-o= collapses the output of the cell at point, and restores it.  A
-collapsed cell's bottom rule is marked:
+collapsed cell's bottom rule carries a mark:
 
 : └─ ▼ 3 outputs hidden ─────────────────────────────┘
 
 =mouse-1= on the triangle shows the output again; the triangle is the
 only live part.  In a terminal this needs =xterm-mouse-mode=; the key
-works either way.  Nothing is discarded: restoring is a redraw, not a
+works either way.  =emjupy= discards nothing: restoring is a redraw, not a
 re-run.  =emjupy= keeps the state at =metadata.jupyter.outputs_hidden=,
 as Jupyter does, so the file saves it and other front ends read it the
 same way.
@@ -258,7 +258,7 @@ shows it.
 
 =C-c C-i= hides a code cell's code and its output, like Jupyter's
 "collapse input".  The cell becomes one line: =▸=, its count, and how
-many lines are hidden.  =C-c C-i= on that line, or a click on =▸=, shows
+many lines it hides.  =C-c C-i= on that line, or a click on =▸=, shows
 the code again.  =emjupy= keeps the state at
 =metadata.jupyter.source_hidden=.  You cannot type into hidden code by
 mistake.
@@ -293,8 +293,8 @@ limitations]] for why the xwidget is not the default.  You always have
 to ask for a figure to open, because opening runs the notebook's
 JavaScript.  As in Jupyter, a notebook that Jupyter does not trust does
 not run its outputs' scripts: someone else saved such a notebook, or
-edited it outside Jupyter.  =M-x emjupy-trust-notebook= trusts it, and a
-cell you run is trusted.
+edited it outside Jupyter.  =M-x emjupy-trust-notebook= trusts it, and
+=emjupy= trusts a cell you run.
 
 #+CAPTION: Opening a plotly figure, and rotating it.
 #+ATTR_HTML: :width 100%
@@ -320,7 +320,7 @@ the value, and so does a click on an arrow.  =RET= on the value asks for
 one.  The figure redraws in place.
 
 =emjupy= draws a widget from the shape of its state, not from its type.  A
-number with bounds and a step is stepped (=◀ 3 ▶=); without a step it is
+number with bounds and a step gets arrows (=◀ 3 ▶=); without a step it is
 a bar.  Two numbers are a range.  Options are a choice (=a ▾=).  True or
 false is a box (=[x]=).  An unbounded value is a field (=[text]=).  A
 button is a button (=[ Press ]=).  A box shows what it holds.  So 49 of
@@ -333,16 +333,16 @@ password, a list, a date or time, or a colour.
 #+ATTR_HTML: :width 70%
 [[file:./images/interactive-widgets.gif]]
 
-Binary widgets work too.  =emjupy= draws an image widget, and redraws
-it when the kernel replaces it; with =emjupy-inline-figures= nil it shows as a line
-that opens it.  A sound or a video plays in a window of its own.  A file
-upload asks for files and sends them.
+Binary widgets work too.  =emjupy= draws an image widget, and redraws it
+when the kernel replaces it; with =emjupy-inline-figures= nil it shows
+as a line that opens it.  A sound or a video plays in a window of its
+own.  A file upload asks for files and sends them.
 
 A widget that draws itself in JavaScript shows as a line:
 =▶ Interactive widget: FigureWidget (anywidget)=.  Examples are plotly's
 =FigureWidget=, a map, or an anywidget.  It opens live in a page of its
 own, in the figure window, and its changes go to the kernel and back.
-Emacs relays them over its kernel connection, so no token is needed and
+Emacs relays them over its kernel connection, so it needs no token, and
 it works through a tunnel.  The widget's code comes from the kernel,
 where widget packages leave a copy for the classic notebook.  Otherwise
 it comes from a CDN, as the widget manager does.
@@ -419,13 +419,13 @@ next one.  =C-x C-s= lets an automatic save in progress finish first.
 
 Messages about what =emjupy= does on its own (saving, reconnecting,
 reopening a tunnel) appear in the echo area only for a notebook in view.
-For a notebook that is not shown, they go to =*Messages*= only.  An
+For a notebook out of view, they go to =*Messages*= only.  An
 example is a notebook restored with your session whose tunnel is not
-open yet.  When the notebook is shown again, it says how many messages
+open yet.  When the notebook is in view again, it says how many messages
 there were.  =M-x emjupy-status= lists them.
 
-A save never overwrites a copy that changed elsewhere since the notebook
-was opened, from JupyterLab or by someone else.  =C-x C-s= asks first.
+A save never overwrites a copy that changed elsewhere since you opened
+the notebook, from JupyterLab or by someone else.  =C-x C-s= asks first.
 Automatic saving stops, and says so, until you save by hand.
 
 =emjupy= copies unsaved edits to =emjupy-recovery-directory=
@@ -467,8 +467,8 @@ on this machine, and =emjupy= writes nothing on the remote.  The directory is
 =/tmp/emjupy-shadow-USER/= on most systems.  Only you can read it, since
 it holds the notebook's code.
 
-A notebook with unsaved edits is also copied to
-=emjupy-recovery-directory= until it is saved; see
+=emjupy= also copies a notebook with unsaved edits to
+=emjupy-recovery-directory= until you save it; see
 [[*Saving, and not losing work][Saving, and not losing work]].  Only you
 can read those copies.  Delete them when you no longer want them.
 
@@ -493,13 +493,13 @@ ids, and no markdown.
 =M-x customize-group RET emjupy= lists the options by subject:
 appearance, editing, kernels, figures, the language server, remote
 servers, and saving.  Some options change only how a notebook looks or
-is exported: colours, widths, LaTeX, inline figures, exporting markdown.
+exports: colours, widths, LaTeX, inline figures, exporting markdown.
 You may set those per project in =.dir-locals.el= without Emacs asking.
 Options that run programs or reach files and hosts ask first.
 
 ** Which version am I running?
 
-=M-x emjupy-version= reports the version and where the code was loaded
+=M-x emjupy-version= reports the version and where Emacs loaded the code
 from; in a checkout, also the revision.  In a notebook buffer it adds
 the kernel's working directory and which language server answers:
 

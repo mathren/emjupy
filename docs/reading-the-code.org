@@ -62,7 +62,7 @@ has any, then one section per part.
 |    27 | =emjupy.el=             | the package: version, everything required         |
 
 The same layers, drawn from the code's requires.  Each file is above
-those it requires.  Lines that a longer path implies are left out:
+those it requires.  It leaves out lines that a longer path implies:
 
 #+CAPTION: Dependency graph of the =emjupy= package.
 [[file:dependencies.svg]]
@@ -97,7 +97,7 @@ falls into place around them.
    =emjupy--error-output= (kernel) build the outputs, then
    =emjupy--append-output-to-cell= (kernel) merges stream text with
    =emjupy--merge-stream-output= and asks for a redraw with
-   =emjupy--schedule-redraw= (kernel).  A request is done only when its
+   =emjupy--schedule-redraw= (kernel).  A request finishes only when its
    reply and its closing idle have both come: =emjupy--request-half-seen=
    (kernel).
 3. Drawing runs from a timer, not inside the socket callback.
@@ -155,7 +155,7 @@ connection, and the server replays what they missed.
 from =tramp= with =emjupy--ssh-route= (tramp-open).  It finds or starts a
 Jupyter server there, opens a tunnel with =emjupy--open-tunnel=
 (tramp-open), and opens the notebook on it.  =emjupy--remote-root-for=
-(remote) decides how a server's files are reached in general.
+(remote) decides how to reach a server's files in general.
 
 * The hard parts
 
@@ -186,7 +186,7 @@ them deserves the slowest reading:
 
 * Reading with the tools
 
-- *The tests are the specification.*  Test names say what is promised
+- *The tests are the specification.*  Test names say what the code promises
   -- =emjupy-test-a-running-remote-server-is-found-again= -- and the
   docstring why.  A file's tests are in =test/emjupy-FILE-test.el=.
 - *The history has the stories.*  Comments say why code is as it is;
@@ -202,8 +202,8 @@ them deserves the slowest reading:
 
 * Reviewing a change
 
-[[file:development.org][Building and development]] specifies code style and rules. what to look
-for:
+[[file:development.org][Building and development]] specifies code style
+and rules.  What to look for:
 
 - *Layers.*  No new require against the layers -- =make
   dependency-graph= fails on one -- and a file requires what it uses.

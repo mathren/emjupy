@@ -42,16 +42,16 @@ The tests are in =test/=.  The unit tests of each file are in
 
 No file calls or names anything defined in a file below it in the table.
 A keymap is the exception: it names its commands wherever they are
-defined, with a plain quote.  A binding is resolved when the key is
-pressed, and a keymap reads best whole.  There are no =declare-function=
+defined, with a plain quote.  Emacs resolves a binding when you press
+the key, and a keymap reads best whole.  There are no =declare-function=
 forms for =emjupy='s own functions.  Each file requires the files whose
 functions it uses, and only those.  Each file loads on its own:
 =(require 'emjupy-lsp)= works in a fresh Emacs.  That is what makes the
 rule checkable.
 
 The graph of these requires is in [[file:reading-the-code.org][Reading
-the code]].  =tools/dependency-graph.py= draws it from the code when the
-site is built; =make dependency-graph= draws it alone.
+the code]].  =tools/dependency-graph.py= draws it from the code during
+the site build; =make dependency-graph= draws it alone.
 =dependencies.dot= has every require, for Graphviz.
 
 A lower layer tells a higher one something happened by running a hook:
@@ -59,10 +59,10 @@ A lower layer tells a higher one something happened by running a hook:
 - =emjupy-kernel-connected-functions= runs when a kernel attaches.
   =emjupy-mode= puts two handlers on it.  One asks the kernel where it
   runs, for the language server.  The other tells it the cell width.
-- =emjupy-box-width-changed-functions=: the width cells are drawn at
-  changed, so the kernel is told.
+- =emjupy-box-width-changed-functions=: the cells' width changed, so the
+  kernel layer tells the kernel.
 - =emjupy-comm-functions= runs with each comm message.
-  =emjupy-output-owner-functions= is asked which cell owns an output
+  =emjupy-output-owner-functions= answers which cell owns an output
   that answers no cell's request.  The widgets layer keeps its models
   from the first.  With the second, it claims the output that a moved
   slider causes.
@@ -72,16 +72,16 @@ A lower layer tells a higher one something happened by running a hook:
 =emjupy-mode= wires them when a notebook buffer starts, turning each
 layer on, not when a file loads.  Only hooks run upward; nothing is
 set to one function for a layer below to call.  The rest follows from
-where things are put:
+where things live:
 
-- A redraw either completes, or is repaired by redrawing from the cells.
+- A redraw either completes, or =emjupy= repairs it by redrawing from the cells.
   The redraws that need this are in the redraw layer: a cell's output in
   place, and every output on a width change.  So repairing one is a
   plain call.
 - Undo is in two files, on purpose: [[file:reading-the-code.org][Reading the code]] says why.
-- A keymap is defined whole where it is made.  The output maps are in
-  the drawing layer, the mode's map is in emjupy-mode.el, and the menu
-  is in emjupy-notebook.el.
+- Each keymap's =defvar= builds it whole, in one place.  The output maps
+  are in the drawing layer, the mode's map is in emjupy-mode.el, and the
+  menu is in emjupy-notebook.el.
 - A widget control drawn by the widget-page layer carries the function
   that opens it, which the widgets layer calls.
 
@@ -90,10 +90,10 @@ where things are put:
 Catch the failure you expect; let the rest through.  The package has no
 =ignore-errors=: it hides bugs along with the expected failure.
 
-- A failure with a precondition is checked, not caught.  The checks are
+- Check a failure that has a precondition; do not catch it.  The checks are
   =window-live-p=, =buffer-live-p=, =websocket-p= and =websocket-openp=,
   =jsonrpc-running-p=, and =xref-file-location-p=.
-- A failure found only by trying is caught by its type: =json-error=,
+- Catch a failure found only by trying, by its type: =json-error=,
   =jsonrpc-error= or =file-error=.  Catch =json-error=, the whole
   family: too-deep nesting and non-UTF-8 bytes are a =json-error= but
   not a =json-parse-error=.
@@ -103,8 +103,8 @@ Catch the failure you expect; let the rest through.  The package has no
   =emjupy--http-status-of= extracts the status.  =emjupy--http-exists-p=
   returns nil for a 404 instead of signalling.
 - A Contents API path goes through =emjupy--contents-path=, never
-  through a bare =concat=.  A name can hold =#= or =?=, so =a#b.ipynb=
-  would otherwise be requested, and saved, as =a=.
+  through a bare =concat=.  A name can hold =#= or =?=, so =emjupy= would
+  otherwise request and save =a#b.ipynb= as =a=.
 - Background work that must not abort its command -- the language server
   warming up as a notebook opens -- uses =with-demoted-errors=.
 
@@ -137,15 +137,15 @@ The code follows the Elisp manual's
 and Conventions]] and the
 [[https://github.com/bbatsov/emacs-lisp-style-guide][Emacs Lisp style
 guide]].  That means: requires and compiler declarations at the top,
-Emacs's own indentation, =#'= for a function that is passed, =when= and
+Emacs's own indentation, =#'= for a function passed as an argument, =when= and
 =unless= for a single branch, a docstring for every variable with a
 value, no commented-out code, and lines of 80 columns.  =emjupy= adds its
 own rules:
 
 - Loading a file only defines things.  Hooks go in a layer's =-enable=
-  function, which =emjupy-mode= calls.  An optional or heavy library,
-  such as =xwidget= or =org= for LaTeX, is required where it is needed.
-  It is declared at the top, with a comment that says why.
+  function, which =emjupy-mode= calls.  Require an optional or heavy
+  library, such as =xwidget= or =org= for LaTeX, where you need it, and
+  declare it at the top, with a comment that says why.
 - A keymap is a =defvar= whose value builds it whole, never a
   =define-key= at top level.
 - =;;;###autoload= only on commands that make sense before =emjupy= is
@@ -157,7 +157,7 @@ own rules:
   a =;;;;= heading per part.  Messages start =[emjupy]=.
 - A user option goes in its subject's group, defined in emjupy-core.el.
   It is =:safe= only if it changes nothing but how a notebook looks or
-  is exported.  An option that runs a program, loads code, or reaches a
+  exports.  An option that runs a program, loads code, or reaches a
   file or host is never =:safe=.
 - Comments say why, briefly.
 - A line goes past 80 columns only for a string that is long in itself
@@ -170,14 +170,14 @@ Function names keep four verbs apart:
 
 - /draw/: put into the buffer what is not there yet -- a cell, its output,
   a widget (=emjupy--draw-cell=);
-- /redraw/: replace what is drawn, in place (=emjupy--redraw-cell-output=,
-  =emjupy--redraw-notebook=, every cell);
-- /render/: turn data into what is drawn -- faces, an image -- touching no
-  buffer (=emjupy--render-ansi=);
+- /redraw/: replace what the buffer shows, in place
+  (=emjupy--redraw-cell-output=, =emjupy--redraw-notebook=, every cell);
+- /render/: turn data into what the buffer shows -- faces, an image --
+  touching no buffer (=emjupy--render-ansi=);
 - /refresh/: fetch again what may have changed elsewhere -- on the server,
   in the kernel, the theme (=emjupy-list-refresh=).
 
-The drawing layer is still called =emjupy-render.el=, and two commands
+The drawing layer keeps the name =emjupy-render.el=, and two commands
 keep the names users know.  =emjupy-re-render= redraws the notebook.
 =emjupy-refresh-appearance= re-reads the theme and redraws.
 
@@ -229,7 +229,7 @@ What CI runs, cheap checks first.
 ** Once: what the checks need
 
 - Emacs 30.1 -- =make versions= says whether you have it.
-- =websocket.el=: an installed copy is found, or name a checkout with
+- =websocket=: the tests find an installed copy, or name a checkout with
   =export EMJUPY_WEBSOCKET_DIR=/path/to/emacs-websocket=.
 - For the integration tests, a Python environment with the server, a
   kernel and a language server:
@@ -269,7 +269,7 @@ EMJUPY_TEST_ROOT=/tmp/nbroot make check
 
 =EMJUPY_SKIP_UNSTABLE=1= leaves out tests tagged =:unstable=, as CI does.
 
-melpazoid, reading the recipe MELPA will be sent:
+melpazoid, reading the recipe that goes to MELPA:
 
 #+begin_src bash
 RECIPE="$(cat .github/melpa-recipe)" LOCAL_REPO="$PWD" make -C ~/melpazoid
@@ -299,8 +299,9 @@ make docs                   # then open html-content/index.html
 python3 tools/check-links.py
 #+end_src
 
-The test suite checks the Org sources too, without building the site.  =emjupy-test-every-link-in-the-docs-leads-somewhere= follows
-every internal link to its file, and to the heading it names.
+The test suite checks the Org sources too, without building the site.
+=emjupy-test-every-link-in-the-docs-leads-somewhere= follows every
+internal link to its file, and to the heading it names.
 
 Link to a section by its title: =[[*Title]]= within a page,
 =[[file:page.org::*Title]]= to another page.  There is no =CUSTOM_ID= to
@@ -310,9 +311,9 @@ anchor, so links to it need the new title.
 =python3 tools/check-links.py= finds any that do not have it.
 
 =.github/melpa-recipe= must list every file the package ships.
-=make recipe-check= checks it, as CI does: every file the Makefile ships
-is listed, nothing listed is missing, and the recipe's files alone, in
-an empty directory, byte-compile.  Run it after adding a file:
+=make recipe-check= checks it, as CI does: the recipe lists every file
+the Makefile ships, every file it lists exists, and the recipe's files
+alone, in an empty directory, byte-compile.  Run it after adding a file:
 
 #+begin_src bash
 make recipe-check
@@ -322,7 +323,7 @@ make recipe-check
 
 =M-x byte-compile-file= compiles against =load-path=.  If =emjupy= is also
 installed from an archive, =(require 'emjupy-core)= finds the installed
-copy, and a module added since then is not found.  "Cannot open load
+copy, and Emacs does not find a module added since then.  "Cannot open load
 file: emjupy-remote" means that, not a fault in the file.
 =make compile= puts =src/= first.  By hand, put the checkout first on
 =load-path=, or uninstall the package meanwhile.
@@ -444,7 +445,7 @@ differs from what the generator writes.
 
 The notebooks next to it are for trying =emjupy=, and have no outputs;
 CI checks that with =nbstripout --verify=.
-=nbstripout --install= makes git strip them as they are committed.
+=nbstripout --install= makes git strip them at each commit.
 =.gitattributes= names those notebooks, and not the corpus, whose
 outputs are what it tests.
 
@@ -474,8 +475,8 @@ whether LaTeX renders, which depends on the programs installed.
 to nil.  A test of the detection itself binds it to t, and stubs what
 the detection examines.
 
-- Test the key binding, not only its command.  A command bound to =DEL=
-  alone is not reached in a graphical Emacs, which sends =<backspace>=.
+- Test the key binding, not only its command.  A graphical Emacs never
+  reaches a command bound to =DEL= alone, since it sends =<backspace>=.
 - Do not wrap the action tested in =ignore-errors=: the error it
   swallows may be the failure.
 - A stub of a function Emacs itself uses calls through for the cases the
@@ -488,8 +489,8 @@ the detection examines.
 =M-x emjupy-debug-check-invariants= reports how a buffer and its cells
 disagree.  It names the cell, and says whether an overlay is missing,
 overlapping, out of order, or detached from its output box, or whether
-it shows text that the cell does not hold.  In each case, what is
-displayed and what would be saved have come apart.  Tests call it after
+it shows text that the cell does not hold.  In each case, what the
+buffer shows and what a save would write have come apart.  Tests call it after
 every operation.
 
 ** Performance
@@ -502,9 +503,9 @@ Three tests guard against regressions, not speed:
 
 The last matters most: =tramp= blocks Emacs for a round trip, paid on every
 keystroke if on the per-command path.  The test asserts no such calls,
-not a duration, which would depend on a network.  The costs kept small
-are measured in [[file:language-server.org][Language server
-support]].
+not a duration, which would depend on a network.
+[[file:language-server.org][Language server support]] measures the
+costs kept small.
 
 * Releasing and MELPA
 
@@ -525,8 +526,8 @@ support]].
 ** The package's own description
 
 =C-h P emjupy= shows the =;;; Commentary:= of =src/emjupy.el=: what
-=emjupy= is, what it needs, and how to start.  It is written for someone
-who has just installed it.  package.el would otherwise show a README, a
+=emjupy= is, what it needs, and how to start.  It speaks to someone who
+has just installed it.  package.el would otherwise show a README, a
 web page of badges and links.  So the tarball from =make package= has no
 README, like MELPA's.  A =package-vc= install is the whole checkout, and
 shows the README.
@@ -538,9 +539,9 @@ The opening paragraph is the same in the Commentary, the README and
 ** Submitting to MELPA
 
 The recipe lists its files, for two reasons.  They are in =src/=, where
-MELPA's default =:files= does not look.  They are listed by name, so
-that a development file added there does not ship.  The tests, in
-=test/=, are not shipped.  The recipe is kept at =.github/melpa-recipe=,
+MELPA's default =:files= does not look.  It names them, so that a
+development file added there does not ship.  The tests, in =test/=, do
+not ship.  The recipe lives at =.github/melpa-recipe=,
 which the melpazoid job reads too:
 
 #+begin_src elisp

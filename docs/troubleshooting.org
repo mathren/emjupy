@@ -6,7 +6,7 @@ When something behaves unexpectedly, start with =C-c C-x s=
 (=emjupy-status=) in the notebook to see:
 - notebook's server, its kernel and what it is doing.
 - the language server and whether it is a fallback and why.
-- the remote machine the notebook is reached through, and =emjupy='s
+- the remote machine =emjupy= reaches the notebook through, and =emjupy='s
   recent messages.
 
 * Something changed on a machine
@@ -81,7 +81,7 @@ installation, or put the one you want first on the =load-path=.
 
 After a redraw, when Emacs is idle, =emjupy= checks that the buffer still
 matches the notebook's structure.  If it does not, =emjupy= redraws from
-the cells (see [[file:design.org][How it works]]).  Nothing is lost: the
-cells are the notebook, and text typed in cells that are still intact is
-kept.  The message says what was wrong.  This should not happen, so
+the cells (see [[file:design.org][How it works]]).  You lose nothing:
+the cells are the notebook, and =emjupy= keeps text typed in cells that
+are still intact.  The message says what was wrong.  This should not happen, so
 please report it, with the message and what you were doing.

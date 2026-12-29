@@ -57,8 +57,9 @@ Images need a graphical Emacs; in a terminal they show as text too.
 A widget drawn by its own JavaScript, such as plotly's =FigureWidget= or
 a map, opens in a page in the figure window (see
 [[file:usage.org][Interactive output]]).  Two things do not reach that
-page.  The notebook draws what an =Output= widget inside it captures.  Offline, the widget manager is missing, unless
-=emjupy-widget-scripts= names local copies.
+page.  The notebook draws what an =Output= widget inside it captures.
+Offline, the widget manager is missing, unless =emjupy-widget-scripts=
+names local copies.
 
 * Figures open in a window of their own, not inside Emacs
 

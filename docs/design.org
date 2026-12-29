@@ -84,7 +84,7 @@ for modules.
 
 =emjupy= decides the route once, before anything attaches.  It asks the
 server, without waiting, whether it has the language server.  If the
-server has none, does not answer, or cannot be connected to, =emjupy=
+server has none, does not answer, or refuses the connection, =emjupy=
 falls back to a language server on this machine.  It says so, and marks
 it in the mode line.  [[file:language-server.org][Language server
 support]] describes the cost.
@@ -104,7 +104,7 @@ tunnel.  Paths from the local fallback name this machine's files, and
 ** Output
 
 Output arrives as messages on the kernel's WebSocket.  Each message
-names its request.  A request is finished when two things have come: its
+names its request.  A request finishes when two things have come: its
 reply, on the shell channel, and the status after its last output, on
 iopub.  The protocol does not order the channels, so an output can
 follow its reply.
@@ -148,7 +148,7 @@ the buffer and redraw from the cells, which moves every held position to
 the start ([[file:limitations.org][Known limitations]] measures what
 that does to =multiple-cursors=).
 
-A redraw either completes or is repaired.  A redraw stopped partway, by
+A redraw either completes or =emjupy= repairs it.  A redraw stopped partway, by
 an error or by =C-g=, would leave text and overlays out of step, with
 the buffer showing what the cells do not hold.  So =emjupy= then redraws
 the notebook from its cells at once, and still reports the error.
@@ -158,8 +158,8 @@ its buffer's point to the window's.  A full redraw measures once.
 As a last safeguard, =emjupy= checks the buffer's structure after redraws,
 when Emacs is idle.  It checks that every cell's overlay is present, in
 order, not overlapping, and that each output box follows its source.  A
-redraw repairs anything wrong, and =emjupy= reports it, so that the cause
-can be found.  It checks only structure, not text: text differs while
+redraw repairs anything wrong, and =emjupy= reports it, so that you can
+find the cause.  It checks only structure, not text: text differs while
 typing is unsynced, and a redraw at that point would undo the typing.
 
 * Undo
@@ -175,7 +175,7 @@ so redo works the same way in the other direction.
   copies, as the notebook and other undo entries refer to them.
 - While a cell command runs, =emjupy= shifts or drops no earlier entry.
   Undoing the step restores exactly the text those entries describe,
-  before they are replayed.
+  before undo replays them.
 
 Undo entries hold plain positions.  So a redraw that is not an undo
 step, such as output arriving, adjusts them.  Entries before the change

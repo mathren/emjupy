@@ -101,8 +101,8 @@ sized for the wide window would wrap in the narrow one.
 
 The rule above an output box is an overlay string, so =M-x describe-char=
 cannot reach its columns.  =M-x emjupy-report-box-geometry= reports the
-width the rules are drawn at, the rule's in place, and the column the
-output background is aligned to.
+width =emjupy= draws the rules at, the width of the rule in place, and
+the column it aligns the output background to.
 
 ** Cell outline artifacts
 
@@ -131,20 +131,20 @@ one notebook; for all of them:
 (setq emjupy-render-latex t)
 #+end_src
 
-Math between =$...$=, =$$...$$=, =\\(...\\)= and =\\[...\\]=, and a display
-environment such as =align= or =equation=, alone or inside =$$=, is then
-shown *on screen* as an image.  The first and third forms are inline,
-and the others are displayed, as in LaTeX.  The image is an overlay.
-The cell holds and saves the LaTeX as written, and hovering shows the
-source.
+=emjupy= then draws each formula *on screen* as an image: math between
+=$...$=, =$$...$$=, =\\(...\\)= and =\\[...\\]=, and a display
+environment such as =align= or =equation=, alone or inside =$$=.  The
+first and third forms are inline, and the others stand on lines of their
+own, as in LaTeX.  The image is an overlay.  The cell holds and saves
+the LaTeX as written, and hovering shows the source.
 
-=org= renders it, with Emacs, so only LaTeX is needed:
+=org= renders it, with Emacs, so it needs only LaTeX:
 
 #+begin_src bash
 sudo apt install texlive-latex-base dvipng
 #+end_src
 
-=emjupy= uses =math-preview= if that is what is installed.  It works well,
+=emjupy= uses =math-preview= if that is what you installed.  It works well,
 but it needs nodejs and npm, so it is not the default.
 =emjupy-latex-backend= chooses explicitly.
 
@@ -155,7 +155,7 @@ colour/: redrawing does not
 re-run LaTeX, and a theme switch regenerates them.  =emjupy= uses a
 minimal preamble (amsmath and amssymb), not =org='s full package list,
 which a small TeX install lacks; it adds what Jupyter's MathJax knows
-and LaTeX does not: =\bm= where the =bm= package is installed, =\lt=,
+and LaTeX does not: =\bm= where TeX has the =bm= package, =\lt=,
 =\gt= and =\href=.  A formula LaTeX cannot render stays as source, and
 the echo area says once what LaTeX objected to, such as =Undefined
 control sequence= for a macro defined only in MathJax.

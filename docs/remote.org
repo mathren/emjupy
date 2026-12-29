@@ -166,7 +166,7 @@ is on the same machine and comes from the server on the same port there.
 =emjupy= returns to its buffer, with its edits.  The same path from a
 server on another port is a different notebook, and opens separately.
 
-A cell that was running is not lost.  The server keeps the kernel's
+A cell that was running survives.  The server keeps the kernel's
 messages and hands them to the same session when it reconnects, so the
 cell gets everything it printed.  A cell that you run while =emjupy=
 reconnects runs once the connection is back.  If a run ended while
@@ -180,12 +180,13 @@ cells.  =emjupy-reconnect-kernel= (=C-c C-x C-c=) then reconnects by
 hand, and so does running a cell.  Session state survives either way.
 =emjupy-reconnect-window= nil disables reconnecting.
 
-=emjupy= does not wait for a kernel that the server says it no longer has,
-because it died or was shut down.  If the server does not answer at all,
-=emjupy= says that it may have stopped.  =emjupy= also notices a kernel that
-is shut down or culled while a cell runs on it and its connection stays
-open: after =emjupy-kernel-check-interval= seconds (30) without a
-message, it asks the server.  nil never asks.
+=emjupy= does not wait for a kernel that the server says it no longer
+has, because it died or someone shut it down.  If the server does not
+answer at all, =emjupy= says that it may have stopped.  =emjupy= also
+notices a kernel that someone shuts down, or the server culls, while a
+cell runs on it and its connection stays open: after
+=emjupy-kernel-check-interval= seconds (30) without a message, it asks
+the server.  nil never asks.
 
 * Access tokens
 

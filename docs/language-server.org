@@ -77,7 +77,7 @@ The document has two names.  One is the shadow file on this machine,
 which =eglot= manages.  The other is the path the kernel sees, which the
 server knows.  =emjupy= rewrites every message between the two, in that
 one place.  Completion, =eldoc=, =M-.= and every other =eglot= command go to
-the shadow buffer, where =eglot= is attached.
+the shadow buffer, where =eglot= runs.
 
 With this transport the shadow file is always local, as the server is
 sent its contents; =emjupy-shadow-host= applies only to the SSH
@@ -108,7 +108,7 @@ definition in another.
 =emjupy= also tells either server the notebook's own directory, so =M-.= on a
 call to =mylib.f= reaches =mylib.py= beside the notebook even when the
 shadow file sits elsewhere -- in a temporary directory, as it does while
-the notebook's own directory is unknown or cannot be written to.
+the notebook's own directory is unknown or not writable.
 =emjupy-tell-server-where-modules-are= turns that off.
 
 ** Before a kernel
@@ -125,7 +125,7 @@ the answer says so.
 
 "No definitions found" is what =xref= prints when a language server
 looked and found none.  Most of the way to one can be missing instead:
-nothing says where the notebook lives, no server is attached, one is
+nothing says where the notebook lives, no server has attached, one is
 still starting, the shadow buffer is backing off after a failure, point
 is not in a code cell, or the server is here and the notebook's files
 are on another machine.  =emjupy= says which of these it was, rather than
@@ -148,7 +148,7 @@ server on this machine with a message.  The mode line then shows
 standard library then resolves to this machine's copy, which may be
 another Python.  For a kernel on this machine, either server works.
 =emjupy= asks the Jupyter server once whether it has a language server,
-without waiting.  Until it answers, no language server is attached.
+without waiting.  Until it answers, no language server attaches.
 
 =M-x emjupy-lsp-diagnose= says which server a notebook uses: "over the
 Jupyter WebSocket" is the one beside the kernel, "a local process" the
@@ -174,8 +174,8 @@ server name this machine's files, and =emjupy= leaves them as they are.
 
 Such a path is one this machine often cannot even look at -- another
 user's home, a directory that is not there at all.  Asking the file
-system about it signals, and =emjupy= answers the question it was asked
-instead: the name, to be rewritten into one that reaches the file.
+system about it signals, so =emjupy= answers the question instead: the
+name, which it rewrites into one that reaches the file.
 
 
 * Language server requests
@@ -185,7 +185,7 @@ blocking request would cost a round trip per keystroke.  Completion
 answers from the previous reply, and asks for the next one in the
 background.  The handshake is asynchronous too: =jupyter-lsp= starts the
 server on demand, which may take seconds, and gives no answers until
-then.  =emjupy= retries a socket that cannot be opened after
+then.  =emjupy= retries a socket that fails to open after
 =emjupy-lsp-retry-interval= seconds.
 
 Per-command cost, measured on a twelve-cell notebook with figures:
@@ -208,7 +208,7 @@ per notebook.  =emjupy-shadow-when-kernel-unreachable= nil gives no
 language support instead.  =emjupy-shadow-host=, or =jupyter-lsp= on the
 server, gives answers from the right machine.
 
-* When the language server cannot be reached
+* When =emjupy= cannot reach the language server
 
 In the SSH arrangement the shadow file is remote, over =tramp=, and =emjupy=
 needs it after every command.  An unreachable host would block every
@@ -234,7 +234,7 @@ and says so, when the server has no language server.
 curl -s "http://localhost:9999/lsp/status?token=YOUR_REAL_TOKEN"
 #+end_src
 
-With your real token (=YOUR_REAL_TOKEN= is refused):
+With your real token (the server refuses =YOUR_REAL_TOKEN=):
 
 | Answer                            | Meaning                                |
 |-----------------------------------+----------------------------------------|
