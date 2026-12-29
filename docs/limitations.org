@@ -78,7 +78,7 @@ untried.  Cells borrow =python-mode='s syntax and comment settings;
 =emjupy-language-mode= changes that.  The language server reads a =.py=
 shadow document, and its settings are written for =python-lsp-server=.
 
-* SSH logins with a password, for a notebook opened through TRAMP
+* SSH logins with a password for notebooks opened through TRAMP
 
 =emjupy-open-this-notebook= on a notebook reached through TRAMP runs ssh
 itself for the tunnel, with no terminal for a password.  So it needs a

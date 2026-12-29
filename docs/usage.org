@@ -354,7 +354,7 @@ keeps its line, and a bar that clears itself leaves nothing.
 
 =tqdm= writes a frame at most every =mininterval= seconds, 0.1 by
 default.  A loop that finishes faster shows exactly two frames: 0% with
-a blank bar, and 100%.  Nothing was lost; nothing else was sent.
+a blank bar, and 100%.
 
 Each stream keeps its own line.  A bar on stderr redraws in place, while
 a =print= in the same loop, on stdout, goes below it.

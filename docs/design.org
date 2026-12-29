@@ -117,52 +117,42 @@ between.  That is a terminal's rule, and progress bars rely on it: each
 update starts with a carriage return, which emjupy applies as a terminal
 would.
 
-How wide output is drawn, and when the kernel is told the width, is in
-[[file:usage.org][Using a notebook]].
-
-Output is redrawn at most a few times a second, and only in its own
-cell.  When a stream has only grown at its end, emjupy draws only the
-new text.  An update then costs what it adds, not what the output holds.
-This applies only when nothing already drawn can look different: the
-same outputs, the stream grown at its end, the same width, a whole line
-drawn last, and no carriage return or colour escape in the new text,
-since those rewrite what came before.  Anything else redraws the cell's
-output box.  Either way, only that box is marked read-only again.
+The page "[[file:usage.org][Using a notebook]]" explains how emjupy draws wide output and
+passes the width to the kernel.
 
 * Closing a notebook
 
-Killing a notebook's buffer closes what it opened: its kernel connection,
-its language-server connection and its shadow buffer.  The kernel keeps
-running on the server, by design, for the next login to adopt.  A
-language server another notebook uses stays.
+Killing a notebook's buffer closes what it opened: its kernel
+connection, its language-server connection and its shadow buffer. By
+design, the kernel keeps running on the server for the next login to
+adopt. If a language server is used by another notebooks, it is not
+closed.
 
-The connection is ended directly, in four steps.  The shadow buffer is
-killed first, which is how Eglot closes the document.  The server is
-marked as shut down on purpose; otherwise Eglot would start a
-replacement.  Its pending requests are dropped.  It is removed from
-Eglot's table at once, so a notebook opened a moment later is not handed
-it.  Nothing waits: closing takes no measurable time.
+The connection is ended in four steps. The shadow buffer is killed
+first, which is how =eglot= closes the document. The server is marked as
+shut down on purpose to prevent =eglot= from starting a replacement. Its
+pending requests are dropped. It is removed from =eglot='s table, so a
+notebook opened later is not handed it.
 
 * Redrawing
 
 Most changes redraw only what they affect: output arriving, running a
-cell (which clears its output first), inserting, deleting, splitting,
-merging and moving cells, and hiding and clearing output.  The rest of
-the buffer moves by a known amount.  So whatever holds a position there
-stays valid: markers, other windows, and =multiple-cursors='s fake
-cursors.
+cell, inserting, deleting, splitting, merging and moving cells, and
+hiding and clearing output. The rest of the buffer moves by a known
+amount. So whatever holds a position there stays valid: markers, other
+windows, and =multiple-cursors='s fake cursors.
 
 A few changes redraw the whole notebook: changing a cell's type,
-=emjupy-re-render=, rendering a markdown cell, and undoing a structural
-change.  They erase the buffer and redraw from the cells, which moves
-every held position to the start.
+running =emjupy-re-render=, rendering a markdown cell, and undoing a
+structural change. They erase the buffer and redraw from the cells,
+which moves every held position to the start.
 
-A redraw either completes or is repaired.  A redraw stopped partway, by
+A redraw either completes or is repaired. A redraw stopped partway, by
 an error or by =C-g=, would leave text and overlays out of step, with
-the buffer showing what the cells do not hold.  So emjupy then redraws
+the buffer showing what the cells do not hold. So emjupy then redraws
 the notebook from its cells at once, and still reports the error.
-Measuring a window preserves point, because selecting a window moves its
-buffer's point to the window's.  A full redraw measures once.
+Measuring a window preserves point, because selecting a window moves
+its buffer's point to the window's. A full redraw measures once.
 
 As a last safeguard, emjupy checks the buffer's structure after redraws,
 when Emacs is idle.  It checks that every cell's overlay is present, in
